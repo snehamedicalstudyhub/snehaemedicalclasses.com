@@ -14,6 +14,7 @@ import {
 import CheckoutModal from "../components/CheckoutModal";
 import NoteDetailsModal from "../components/NoteDetailsModal";
 import CourseBrowser from "../components/CourseBrowser";
+import HeroBanner from "../components/HeroBanner";
 import {
   NOTE_TYPES,
   formatMetadataLabel,
@@ -224,70 +225,7 @@ export default function HomePage() {
 
   return (
     <>
-      {/* HERO SECTION matching original index.html */}
-      <section className="hero-bg" id="home">
-        <div className="wrap md:min-h-[440px] grid grid-cols-1 md:grid-cols-[1.1fr_.9fr] items-center gap-4 md:gap-6 relative z-10">
-          <div className="py-8 md:py-14">
-            <span className="inline-block border border-[#ffffff66] bg-[#ffffff16] rounded-full px-3.5 py-1.5 text-[10px] tracking-[1.7px] font-bold uppercase">
-              NURSING &amp; MEDICAL EDUCATION
-            </span>
-            <h1 className="text-[36px] sm:text-[56px] lg:text-[68px] leading-[1.06] tracking-[-1.5px] md:tracking-[-2px] font-bold my-3.5 md:my-4">
-              Study Smart.
-              <br />
-              <span className="text-medgold">Achieve More.</span>
-            </h1>
-            <p className="max-w-[560px] text-[#e2f2ff] leading-[1.65] text-[14px] md:text-[15px]">
-              Your learning destination for exam-focused nursing PDF notes, free
-              2-page previews, instant Razorpay UPI delivery, and video lectures.
-            </p>
-            <div className="grid grid-cols-2 sm:flex gap-2.5 sm:gap-3 sm:flex-wrap mt-5 md:mt-6">
-              <a
-                href="#notes"
-                className="col-span-2 sm:col-auto text-center rounded-lg px-5 py-3.5 font-bold text-[13.5px] bg-medgold text-[#16385c] hover:brightness-95 transition"
-              >
-                Explore Notes →
-              </a>
-              <a
-                href="https://www.youtube.com/@snehaemedicalclasses"
-                target="_blank"
-                rel="noreferrer"
-                className="text-center rounded-lg px-3.5 sm:px-5 py-3 font-bold text-[12.5px] sm:text-[13px] border border-[#ffffff8c] text-white bg-[#ffffff12] hover:bg-[#ffffff22] transition"
-              >
-                ▶ YouTube
-              </a>
-              <Link
-                to="/recover"
-                className="text-center rounded-lg px-3.5 sm:px-4 py-3 font-bold text-[12.5px] sm:text-[13px] border border-[#ffffff50] text-[#e8f4ff] hover:bg-[#ffffff16] transition"
-              >
-                Find My Order
-              </Link>
-            </div>
-          </div>
-
-          <div className="h-[235px] md:h-[350px] grid place-items-center relative mb-4 md:mb-0">
-            <div className="hero-circle">
-              <span className="text-[64px] md:text-[90px] leading-none">⚕</span>
-              <small className="block text-[8px] md:text-[10px] tracking-[2px] font-bold -mt-6 md:-mt-10">
-                MEDICAL EDUCATION
-              </small>
-            </div>
-            <div className="hero-float hero-float-left">
-              <span className="block text-medpink text-[10px] mb-1.5">
-                ✦ STUDY LIBRARY
-              </span>
-              Anatomy • Physiology
-              <br />
-              MSN • OBG • Pharma
-            </div>
-            <div className="hero-float hero-float-right">
-              <span className="block text-medpink text-[10px] mb-1.5">
-                ♡ INSTANT PDF DELIVERY
-              </span>
-              No login • 3x Re-download
-            </div>
-          </div>
-        </div>
-      </section>
+      <HeroBanner />
 
       {/* TRUST STRIP */}
       <div className="bg-navy-deep py-3.5 px-3 text-[#eaf6ff] text-[12px] font-bold">
