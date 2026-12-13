@@ -379,13 +379,24 @@ export default function CheckoutModal({ note, onClose }) {
               )}
             </div>
 
-            <a
-              href={paidResult.downloadUrl}
-              className="w-full bg-medgreen hover:bg-[#126f40] text-white font-bold py-3.5 px-4 rounded-lg text-[14px] inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              <Download className="w-4 h-4" />
-              Download {note.fileFormat === "zip" ? "ZIP Bundle" : "PDF"} Now
-            </a>
+            <div className="bg-[#eaf8f0] border border-[#b6e5cb] rounded-xl px-3.5 py-2.5 mb-3 text-[#135c35] text-[12.5px] font-bold">
+              ✓ Your {note.fileFormat === "zip" ? "ZIP Bundle" : "PDF"} download
+              has started automatically!
+              <span className="block text-[11px] font-normal text-[#2b6f4a] mt-0.5">
+                Check your Downloads folder or phone notification bar.
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-2 text-[12px] text-medmuted">
+              <span>Download not started?</span>
+              <a
+                href={paidResult.downloadUrl}
+                className="inline-flex items-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11.5px] px-3 py-1.5 rounded-lg transition-colors"
+              >
+                <Download className="w-3.5 h-3.5 text-medblue" />
+                Click to download
+              </a>
+            </div>
 
             <div className="mt-4 text-[12px] text-medmuted">
               Need it later on another device?{" "}
