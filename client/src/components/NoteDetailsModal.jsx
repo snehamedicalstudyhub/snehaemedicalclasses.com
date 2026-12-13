@@ -3,7 +3,7 @@ import { getNoteTypeMeta } from "../utils/noteTypes";
 import { isSafeHttpUrl } from "../utils/storage";
 import NoteMetaBadges from "./NoteMetaBadges";
 
-export default function NoteDetailsModal({ note, onClose, onBuy }) {
+export default function NoteDetailsModal({ note, onClose, onBuy, onPreviewSample }) {
   if (!note) return null;
 
   const typeMeta = getNoteTypeMeta(note.noteType);
@@ -85,15 +85,14 @@ export default function NoteDetailsModal({ note, onClose, onBuy }) {
 
         <div className={`grid gap-2.5 ${hasSafeSample ? "grid-cols-2" : "grid-cols-1"}`}>
           {hasSafeSample && (
-            <a
-              href={note.samplePdfUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[13px] py-3 px-4 rounded-lg transition-colors"
+            <button
+              type="button"
+              onClick={() => onPreviewSample?.(note)}
+              className="inline-flex items-center justify-center gap-1.5 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[13px] py-3 px-4 rounded-lg transition-colors cursor-pointer"
             >
               <Eye className="w-4 h-4 text-medblue" />
               Free Sample
-            </a>
+            </button>
           )}
           <button
             type="button"

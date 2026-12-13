@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import CheckoutModal from "../components/CheckoutModal";
 import NoteDetailsModal from "../components/NoteDetailsModal";
+import SamplePreviewModal from "../components/SamplePreviewModal";
 import CourseBrowser from "../components/CourseBrowser";
 import HeroBanner from "../components/HeroBanner";
 import {
@@ -82,6 +83,7 @@ export default function HomePage() {
   const [fetchError, setFetchError] = useState("");
   const [selectedNote, setSelectedNote] = useState(null);
   const [detailsNote, setDetailsNote] = useState(null);
+  const [sampleNote, setSampleNote] = useState(null);
   const [youtubeVideos, setYoutubeVideos] = useState([]);
 
   const selectedNoteType = searchParams.get("type") || "all";
@@ -782,15 +784,14 @@ export default function HomePage() {
                             <Info className="w-3 h-3 text-medblue shrink-0" />
                             Details
                           </button>
-                          <a
-                            href={note.samplePdfUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2 px-1.5 rounded-lg transition-colors"
+                          <button
+                            type="button"
+                            onClick={() => setSampleNote(note)}
+                            className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2 px-1.5 rounded-lg transition-colors cursor-pointer"
                           >
                             <Eye className="w-3 h-3 text-medblue shrink-0" />
                             Sample
-                          </a>
+                          </button>
                           <button
                             type="button"
                             onClick={() => setSelectedNote(note)}
@@ -1049,8 +1050,22 @@ export default function HomePage() {
       <NoteDetailsModal
         note={detailsNote}
         onClose={() => setDetailsNote(null)}
+        onPreviewSample={(noteToSample) => {
+          setDetailsNote(null);
+          setSampleNote(noteToSample);
+        }}
         onBuy={(noteToBuy) => {
           setDetailsNote(null);
+          setSelectedNote(noteToBuy);
+        }}
+      />
+
+      {/* VIEW-ONLY SAMPLE PREVIEW MODAL */}
+      <SamplePreviewModal
+        note={sampleNote}
+        onClose={() => setSampleNote(null)}
+        onBuy={(noteToBuy) => {
+          setSampleNote(null);
           setSelectedNote(noteToBuy);
         }}
       />

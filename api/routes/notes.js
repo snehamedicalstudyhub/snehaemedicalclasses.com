@@ -202,8 +202,14 @@ router.get("/:slug/sample", async (req, res, next) => {
       return res.status(404).json({ error: "Sample preview not found." });
     }
 
+    const wantsJson = req.query.mode === "json";
+
     if (note.sampleB2Key) {
       const signedUrl = await createPresignedSampleViewUrl(note.sampleB2Key, note.slug);
+      if (wantsJson) {
+        res.set("Cache-Control", "no-store");
+        return res.json({ url: signedUrl, title: note.title });
+      }
       return res.redirect(302, signedUrl);
     }
 
@@ -212,6 +218,10 @@ router.get("/:slug/sample", async (req, res, next) => {
       !note.samplePdfUrl.startsWith("/api/notes/") &&
       /^https:\/\//i.test(note.samplePdfUrl)
     ) {
+      if (wantsJson) {
+        res.set("Cache-Control", "no-store");
+        return res.json({ url: note.samplePdfUrl, title: note.title });
+      }
       return res.redirect(302, note.samplePdfUrl);
     }
 
