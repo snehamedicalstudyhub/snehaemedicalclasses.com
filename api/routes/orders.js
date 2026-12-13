@@ -28,13 +28,13 @@ function isValidEmail(email) {
 async function generateUniqueOrderNumber() {
   const year = new Date().getFullYear();
   for (let attempt = 0; attempt < 6; attempt += 1) {
-    const num = crypto.randomInt(1000, 10000);
-    const candidate = `SNH-${year}-${num}`;
+    const code = crypto.randomBytes(3).toString("hex").toUpperCase();
+    const candidate = `SNH-${year}-${code}`;
     const existing = await Order.exists({ orderNumber: candidate });
     if (!existing) return candidate;
   }
-  const suffix = crypto.randomBytes(3).toString("hex").toUpperCase();
-  return `SNH-${year}-${suffix}`;
+  const fallback = crypto.randomBytes(4).toString("hex").toUpperCase();
+  return `SNH-${year}-${fallback}`;
 }
 
 /**
@@ -238,10 +238,16 @@ router.post("/claim", verifyOrderLimiter, async (req, res, next) => {
 
     if (!isPaid) {
       try {
+        const expectedPaise = Math.round(Number(existingOrder.amountInr) * 100);
         const razorpay = getRazorpayClient();
         const paymentsResp = await razorpay.orders.fetchPayments(cleanRzpOrderId);
         const items = Array.isArray(paymentsResp?.items) ? paymentsResp.items : [];
-        const captured = items.find((p) => p.status === "captured");
+        const captured = items.find(
+          (p) =>
+            p.status === "captured" &&
+            Number(p.amount) >= expectedPaise &&
+            String(p.currency || "INR").toUpperCase() === "INR"
+        );
         if (captured) {
           isPaid = true;
           capturedPaymentId = captured.id || capturedPaymentId;
@@ -298,7 +304,6 @@ router.post("/claim", verifyOrderLimiter, async (req, res, next) => {
       fileFormat: note.fileFormat || "pdf",
       amountInr: updatedOrder.amountInr,
       buyerEmail: updatedOrder.buyerEmail,
-      buyerPhone: updatedOrder.buyerPhone,
       downloadUrl,
       expiresInSeconds: PRESIGN_EXPIRY_SECONDS,
       downloadCount: updatedOrder.downloadCount,
@@ -328,18 +333,26 @@ router.post("/webhook", async (req, res, next) => {
     const paymentEntity = event?.payload?.payment?.entity;
 
     if (event?.event === "payment.captured" && paymentEntity?.order_id) {
-      const paidOrder = await Order.findOneAndUpdate(
-        { razorpayOrderId: paymentEntity.order_id },
-        {
-          $set: {
-            status: "PAID",
-            razorpayPaymentId: paymentEntity.id,
-          },
-        },
-        { new: true }
-      );
-      if (paidOrder) {
-        await sendInvoiceOnce(paidOrder._id);
+      const targetOrder = await Order.findOne({ razorpayOrderId: paymentEntity.order_id });
+      if (targetOrder) {
+        const expectedPaise = Math.round(Number(targetOrder.amountInr) * 100);
+        const paidPaise = Number(paymentEntity.amount || 0);
+        const currency = String(paymentEntity.currency || "INR").toUpperCase();
+        if (paidPaise >= expectedPaise && currency === "INR") {
+          const paidOrder = await Order.findOneAndUpdate(
+            { _id: targetOrder._id },
+            {
+              $set: {
+                status: "PAID",
+                razorpayPaymentId: paymentEntity.id,
+              },
+            },
+            { new: true }
+          );
+          if (paidOrder) {
+            await sendInvoiceOnce(paidOrder._id);
+          }
+        }
       }
     } else if (event?.event === "payment.failed" && paymentEntity?.order_id) {
       await Order.findOneAndUpdate(

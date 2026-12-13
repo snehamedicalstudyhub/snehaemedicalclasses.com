@@ -1,8 +1,11 @@
 const express = require("express");
 const Note = require("../models/Note");
 const { createPresignedSampleViewUrl } = require("../config/b2");
+const { createRateLimiter } = require("../middleware/rateLimit");
 
 const router = express.Router();
+const notesSearchLimiter = createRateLimiter({ windowMs: 60_000, max: 60 });
+const samplePreviewLimiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 
 const VALID_NOTE_TYPES = new Set(["topic", "unit", "subject", "semester", "course"]);
 
@@ -85,7 +88,7 @@ function buildSemesterClauses(semesterInput) {
  * ?noteType=, ?course=, ?semester=, ?subject=, and multi-word ?search=
  * Strictly excludes private Backblaze B2 object keys.
  */
-router.get("/", async (req, res, next) => {
+router.get("/", notesSearchLimiter, async (req, res, next) => {
   try {
     const { noteType, course, semester, subject, search } = req.query;
     const andClauses = [{ isActive: true }];
@@ -191,7 +194,7 @@ router.get("/", async (req, res, next) => {
  * GET /api/notes/:slug/sample
  * Serves the 2-page free sample preview PDF via a 15-minute inline B2 presigned URL.
  */
-router.get("/:slug/sample", async (req, res, next) => {
+router.get("/:slug/sample", samplePreviewLimiter, async (req, res, next) => {
   try {
     const slug = String(req.params.slug || "").trim().toLowerCase().slice(0, 160);
     if (!slug) {

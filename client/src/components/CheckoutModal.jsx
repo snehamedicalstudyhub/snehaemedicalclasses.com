@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import {
   clearPendingOrder,
+  isSafeHttpUrl,
   parseJsonSafe,
   saveOrderToLocal,
   savePendingOrder,
@@ -522,7 +523,12 @@ export default function CheckoutModal({
             <div className="flex flex-wrap items-center justify-center gap-2 text-[12px] text-medmuted">
               <span>Download not started?</span>
               <a
-                href={paidResult.downloadUrl}
+                href={
+                  isSafeHttpUrl(paidResult.downloadUrl)
+                    ? paidResult.downloadUrl
+                    : "#"
+                }
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11.5px] px-3 py-1.5 rounded-lg transition-colors"
               >
                 <Download className="w-3.5 h-3.5 text-medblue" />

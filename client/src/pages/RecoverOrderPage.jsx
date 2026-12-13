@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   getSavedOrders,
+  isSafeHttpUrl,
   parseJsonSafe,
   triggerBrowserDownload,
 } from "../utils/storage";
@@ -403,7 +404,8 @@ export default function RecoverOrderPage() {
                   </span>
                 </div>
                 <a
-                  href={result.downloadUrl}
+                  href={isSafeHttpUrl(result.downloadUrl) ? result.downloadUrl : "#"}
+                  rel="noopener noreferrer"
                   className="w-full bg-medgreen hover:bg-[#126f40] text-white font-bold py-3.5 px-4 rounded-lg text-[14px] inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   <Download className="w-4 h-4" />

@@ -1,3 +1,10 @@
+function getClientIp(req) {
+  const trustIp = String(req.ip || "").trim();
+  if (trustIp) return trustIp;
+  const vercelIp = String(req.headers["x-real-ip"] || "").trim();
+  return vercelIp || "unknown";
+}
+
 /**
  * Lightweight per-IP sliding-window rate limiter to protect checkout/recovery endpoints.
  * Each limiter instance maintains its own isolated bucket map.
@@ -6,10 +13,7 @@ function createRateLimiter({ windowMs = 60_000, max = 20, message } = {}) {
   const buckets = new Map();
 
   return function rateLimiter(req, res, next) {
-    const forwarded = req.headers["x-forwarded-for"];
-    const ip = (Array.isArray(forwarded) ? forwarded[0] : String(forwarded || ""))
-      .split(",")[0]
-      .trim() || req.ip || "unknown";
+    const ip = getClientIp(req);
 
     const now = Date.now();
     const record = buckets.get(ip);
@@ -36,4 +40,4 @@ function createRateLimiter({ windowMs = 60_000, max = 20, message } = {}) {
   };
 }
 
-module.exports = { createRateLimiter };
+module.exports = { createRateLimiter, getClientIp };

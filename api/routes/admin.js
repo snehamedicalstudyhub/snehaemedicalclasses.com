@@ -4,7 +4,7 @@ const mongoose = require("mongoose");
 const Note = require("../models/Note");
 const Order = require("../models/Order");
 const { createPresignedUploadUrl } = require("../config/b2");
-const { createRateLimiter } = require("../middleware/rateLimit");
+const { createRateLimiter, getClientIp } = require("../middleware/rateLimit");
 
 const router = express.Router();
 const adminLimiter = createRateLimiter({ windowMs: 60_000, max: 60 });
@@ -13,17 +13,6 @@ const MAX_FAILED_ADMIN_ATTEMPTS = 6;
 const FAILED_ADMIN_WINDOW_MS = 5 * 60_000;
 
 const VALID_NOTE_TYPES = new Set(["topic", "unit", "subject", "semester", "course"]);
-
-function getClientIp(req) {
-  const forwarded = req.headers["x-forwarded-for"];
-  return (
-    (Array.isArray(forwarded) ? forwarded[0] : String(forwarded || ""))
-      .split(",")[0]
-      .trim() ||
-    req.ip ||
-    "unknown"
-  );
-}
 
 function isSafeB2Key(key, prefix) {
   return (
