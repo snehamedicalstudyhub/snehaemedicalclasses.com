@@ -176,7 +176,7 @@ export default function HeroBanner() {
         <text x="1035" y="78" fontSize="34" opacity="0.45">💉</text>
       </svg>
 
-      <div className="wrap relative z-10 pt-5 pb-12 sm:pt-7 sm:pb-16 lg:pb-14">
+      <div className="wrap relative z-10 pt-4 pb-10 sm:pt-7 sm:pb-16 lg:pb-14">
         <div className="grid grid-cols-1 md:grid-cols-[1fr_190px] lg:grid-cols-[215px_1fr_215px] items-center gap-4 xl:gap-6">
           {/* Left Student Illustration (Desktop) */}
           <div className="hidden lg:flex justify-center items-end">
@@ -187,13 +187,13 @@ export default function HeroBanner() {
           <div className="text-center max-w-[700px] mx-auto w-full">
             {/* Brand Title + Curved Orange Arc */}
             <div className="inline-block">
-              <h1 className="text-[28px] sm:text-[40px] lg:text-[46px] font-extrabold text-[#0c2d57] leading-[1.08] tracking-tight">
+              <h1 className="text-[24px] sm:text-[40px] lg:text-[46px] font-extrabold text-[#0c2d57] leading-[1.1] tracking-tight">
                 Sneha E Medical Classes
               </h1>
               <svg
                 viewBox="0 0 420 18"
                 aria-hidden="true"
-                className="w-[88%] max-w-[390px] h-3.5 mx-auto -mt-0.5"
+                className="w-[88%] max-w-[390px] h-3 sm:h-3.5 mx-auto -mt-0.5"
               >
                 <path
                   d="M12 14 Q210 1 408 14"
@@ -206,26 +206,26 @@ export default function HeroBanner() {
             </div>
 
             {/* Tagline */}
-            <div className="flex items-center justify-center gap-2.5 sm:gap-3 mt-1 mb-4 sm:mb-5">
-              <span className="h-[1.5px] w-8 sm:w-14 bg-[#2f6690]/45" />
-              <span className="text-[13.5px] sm:text-[17px] font-bold italic text-[#0c2d57]">
+            <div className="flex items-center justify-center gap-2 sm:gap-3 mt-0.5 mb-3.5 sm:mb-5">
+              <span className="h-[1.5px] w-7 sm:w-14 bg-[#2f6690]/45" />
+              <span className="text-[12.5px] sm:text-[17px] font-bold italic text-[#0c2d57]">
                 Learn &nbsp;•&nbsp; Prepare &nbsp;•&nbsp; Excel
               </span>
-              <span className="h-[1.5px] w-8 sm:w-14 bg-[#2f6690]/45" />
+              <span className="h-[1.5px] w-7 sm:w-14 bg-[#2f6690]/45" />
             </div>
 
-            {/* Dual Navy Stitched Feature Boxes + Heart ECG Pulse */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-2 mb-4 sm:mb-5">
+            {/* Dual Navy Stitched Feature Boxes (compact 2-column on mobile) */}
+            <div className="grid grid-cols-2 sm:flex items-stretch sm:items-center justify-center gap-2 sm:gap-2 mb-3 sm:mb-5">
               <a
                 href="#notes"
-                className="relative w-full sm:w-auto sm:min-w-[205px] bg-[#0e3562] hover:bg-[#09274a] text-white rounded-2xl p-1.5 shadow-[0_8px_20px_#0c2d572a] transition-transform hover:-translate-y-0.5"
+                className="relative sm:w-auto sm:min-w-[205px] bg-[#0e3562] hover:bg-[#09274a] text-white rounded-xl sm:rounded-2xl p-1 sm:p-1.5 shadow-[0_6px_16px_#0c2d5726] transition-transform hover:-translate-y-0.5 flex flex-col"
               >
-                <NurseCapSvg className="w-9 h-6 mx-auto -mt-4 mb-0.5 drop-shadow-xs" />
-                <div className="border-2 border-dashed border-[#ffffff80] rounded-xl px-5 py-2.5">
-                  <span className="block text-[19px] sm:text-[21px] font-extrabold leading-tight">
+                <NurseCapSvg className="w-7 h-4 sm:w-9 sm:h-6 mx-auto -mt-3 sm:-mt-4 mb-0.5 drop-shadow-xs shrink-0" />
+                <div className="flex-1 flex flex-col justify-center border border-dashed sm:border-2 border-[#ffffff80] rounded-lg sm:rounded-xl px-2 py-2 sm:px-5 sm:py-2.5">
+                  <span className="block text-[13.5px] sm:text-[21px] font-extrabold leading-tight">
                     Nursing
                   </span>
-                  <span className="block text-[18px] sm:text-[20px] font-extrabold text-[#ffd75e] leading-tight">
+                  <span className="block text-[13.5px] sm:text-[20px] font-extrabold text-[#ffd75e] leading-tight">
                     Notes
                   </span>
                 </div>
@@ -254,14 +254,14 @@ export default function HeroBanner() {
 
               <a
                 href="#course-finder"
-                className="relative w-full sm:w-auto sm:min-w-[235px] bg-[#0e3562] hover:bg-[#09274a] text-white rounded-2xl p-1.5 shadow-[0_8px_20px_#0c2d572a] transition-transform hover:-translate-y-0.5"
+                className="relative sm:w-auto sm:min-w-[235px] bg-[#0e3562] hover:bg-[#09274a] text-white rounded-xl sm:rounded-2xl p-1 sm:p-1.5 shadow-[0_6px_16px_#0c2d5726] transition-transform hover:-translate-y-0.5 flex flex-col"
               >
-                <NurseCapSvg className="w-9 h-6 mx-auto -mt-4 mb-0.5 drop-shadow-xs" />
-                <div className="border-2 border-dashed border-[#ffffff80] rounded-xl px-4 py-2.5">
-                  <span className="block text-[16px] sm:text-[18px] font-extrabold leading-tight">
+                <NurseCapSvg className="w-7 h-4 sm:w-9 sm:h-6 mx-auto -mt-3 sm:-mt-4 mb-0.5 drop-shadow-xs shrink-0" />
+                <div className="flex-1 flex flex-col justify-center border border-dashed sm:border-2 border-[#ffffff80] rounded-lg sm:rounded-xl px-2 py-2 sm:px-4 sm:py-2.5">
+                  <span className="block text-[12px] sm:text-[18px] font-extrabold leading-tight">
                     Nursing Competition
                   </span>
-                  <span className="block text-[18px] sm:text-[20px] font-extrabold text-[#ffd75e] leading-tight">
+                  <span className="block text-[13px] sm:text-[20px] font-extrabold text-[#ffd75e] leading-tight">
                     Notes
                   </span>
                 </div>
@@ -271,28 +271,28 @@ export default function HeroBanner() {
             {/* Cream Pill Strip of Courses */}
             <a
               href="#course-finder"
-              className="block bg-[#fff9e8] hover:bg-[#fff4d6] border-2 border-[#d9483b] rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 shadow-sm transition-colors"
+              className="block bg-[#fff9e8] hover:bg-[#fff4d6] border-2 border-[#d9483b] rounded-xl sm:rounded-2xl px-3 py-2 sm:px-5 sm:py-3 shadow-sm transition-colors"
             >
-              <div className="text-[12px] sm:text-[14.5px] font-extrabold text-[#0c2d57] leading-relaxed">
+              <div className="text-[11px] sm:text-[14.5px] font-extrabold text-[#0c2d57] leading-relaxed">
                 BSc Nursing | MSc Nursing | PhD Nursing
                 <span className="hidden sm:inline"> | </span>
                 <br className="sm:hidden" />
                 P.B.B.Sc. Nursing | GNM | ANM
               </div>
-              <div className="flex items-center justify-center gap-2.5 mt-1">
-                <span className="h-[2px] w-7 sm:w-12 bg-[#d9483b]" />
-                <span className="text-[13px] sm:text-[15.5px] font-extrabold text-[#0c2d57]">
+              <div className="flex items-center justify-center gap-2 sm:gap-2.5 mt-0.5 sm:mt-1">
+                <span className="h-[2px] w-6 sm:w-12 bg-[#d9483b]" />
+                <span className="text-[11.5px] sm:text-[15.5px] font-extrabold text-[#0c2d57]">
                   Competitive Exams
                 </span>
-                <span className="h-[2px] w-7 sm:w-12 bg-[#d9483b]" />
+                <span className="h-[2px] w-6 sm:w-12 bg-[#d9483b]" />
               </div>
             </a>
 
             {/* Mobile-Friendly Quick Action Buttons */}
-            <div className="grid grid-cols-2 sm:flex items-center justify-center gap-2 sm:gap-3 mt-4">
+            <div className="grid grid-cols-2 sm:flex items-center justify-center gap-2 sm:gap-3 mt-3 sm:mt-4">
               <a
                 href="#notes"
-                className="col-span-2 sm:col-auto rounded-lg px-5 py-3 font-extrabold text-[13px] bg-[#0e3562] hover:bg-[#09274a] text-[#ffd75e] shadow-sm transition"
+                className="col-span-2 sm:col-auto rounded-lg px-4 py-2.5 sm:px-5 sm:py-3 font-extrabold text-[12.5px] sm:text-[13px] bg-[#0e3562] hover:bg-[#09274a] text-[#ffd75e] shadow-sm transition"
               >
                 Buy Notes Now →
               </a>
@@ -300,13 +300,13 @@ export default function HeroBanner() {
                 href="https://www.youtube.com/channel/UCMyHE7Ih6jkNhC40ryf3FGg"
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-lg px-4 py-2.5 font-bold text-[12.5px] bg-[#f12c40] hover:brightness-95 text-white shadow-xs transition"
+                className="rounded-lg px-3 py-2 sm:px-4 sm:py-2.5 font-bold text-[12px] sm:text-[12.5px] bg-[#f12c40] hover:brightness-95 text-white shadow-xs transition"
               >
                 ▶ YouTube
               </a>
               <Link
                 to="/recover"
-                className="rounded-lg px-4 py-2.5 font-bold text-[12.5px] bg-white hover:bg-[#eaf4fb] border border-[#b9d6ee] text-[#0c2d57] shadow-xs transition"
+                className="rounded-lg px-3 py-2 sm:px-4 sm:py-2.5 font-bold text-[12px] sm:text-[12.5px] bg-white hover:bg-[#eaf4fb] border border-[#b9d6ee] text-[#0c2d57] shadow-xs transition"
               >
                 Find My Order
               </Link>
