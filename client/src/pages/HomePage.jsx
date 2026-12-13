@@ -22,7 +22,14 @@ import {
   getNoteTypeMeta,
 } from "../utils/noteTypes";
 import { NURSING_COURSES, findCurriculumCourse } from "../utils/nursingCurriculum";
-import { isSafeHttpUrl, parseJsonSafe } from "../utils/storage";
+import {
+  clearPendingOrder,
+  getPendingOrder,
+  isSafeHttpUrl,
+  parseJsonSafe,
+  saveOrderToLocal,
+  triggerBrowserDownload,
+} from "../utils/storage";
 import { SOCIAL_LINKS } from "../utils/socialLinks";
 import SocialIcon from "../components/SocialIcon";
 
@@ -82,9 +89,58 @@ export default function HomePage() {
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [fetchError, setFetchError] = useState("");
   const [selectedNote, setSelectedNote] = useState(null);
+  const [recoveredCheckout, setRecoveredCheckout] = useState(null);
   const [detailsNote, setDetailsNote] = useState(null);
   const [sampleNote, setSampleNote] = useState(null);
   const [youtubeVideos, setYoutubeVideos] = useState([]);
+
+  useEffect(() => {
+    const pending = getPendingOrder();
+    if (!pending) return;
+
+    let cancelled = false;
+    fetch("/api/orders/claim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderNumber: pending.orderNumber,
+        razorpayOrderId: pending.razorpayOrderId,
+      }),
+    })
+      .then(async (res) => ({ ok: res.ok, data: await parseJsonSafe(res) }))
+      .then(({ ok, data }) => {
+        if (cancelled) return;
+        if (ok && data.success && data.status === "PAID") {
+          clearPendingOrder();
+          saveOrderToLocal({
+            orderNumber: data.orderNumber,
+            noteTitle: data.noteTitle || pending.noteTitle,
+            buyerEmail: data.buyerEmail || pending.buyerEmail,
+            buyerPhone: data.buyerPhone || pending.buyerPhone,
+            amountInr: data.amountInr || pending.amountInr,
+            createdAt: new Date().toISOString(),
+          });
+          setRecoveredCheckout({
+            note: {
+              _id: pending.noteId,
+              title: data.noteTitle || pending.noteTitle,
+              priceInr: data.amountInr || pending.amountInr,
+              fileFormat: data.fileFormat || pending.fileFormat || "pdf",
+              noteType: pending.noteType || "subject",
+            },
+            paidResult: data,
+          });
+          if (data.downloadUrl) {
+            triggerBrowserDownload(data.downloadUrl);
+          }
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const selectedNoteType = searchParams.get("type") || "all";
   const selectedCourse = searchParams.get("course") || "All";
@@ -1072,8 +1128,12 @@ export default function HomePage() {
 
       {/* GUEST CHECKOUT MODAL */}
       <CheckoutModal
-        note={selectedNote}
-        onClose={() => setSelectedNote(null)}
+        note={recoveredCheckout?.note || selectedNote}
+        initialPaidResult={recoveredCheckout?.paidResult || null}
+        onClose={() => {
+          setRecoveredCheckout(null);
+          setSelectedNote(null);
+        }}
       />
     </>
   );

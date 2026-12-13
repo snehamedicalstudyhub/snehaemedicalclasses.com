@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
@@ -12,8 +12,10 @@ import {
   X,
 } from "lucide-react";
 import {
+  clearPendingOrder,
   parseJsonSafe,
   saveOrderToLocal,
+  savePendingOrder,
   triggerBrowserDownload,
 } from "../utils/storage";
 import { getNoteTypeMeta } from "../utils/noteTypes";
@@ -34,19 +36,106 @@ function loadRazorpayScript() {
   });
 }
 
-export default function CheckoutModal({ note, onClose }) {
+export default function CheckoutModal({
+  note,
+  initialPaidResult = null,
+  onClose,
+}) {
   const [buyerName, setBuyerName] = useState("");
   const [buyerEmail, setBuyerEmail] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
   const [error, setError] = useState("");
-  const [paidResult, setPaidResult] = useState(null);
+  const [paidResult, setPaidResult] = useState(initialPaidResult);
+  const [pendingOrderInfo, setPendingOrderInfo] = useState(null);
   const [copied, setCopied] = useState(false);
+
+  const mountedRef = useRef(true);
+  const resolvedRef = useRef(Boolean(initialPaidResult));
+  const pendingRef = useRef(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (initialPaidResult) {
+      resolvedRef.current = true;
+      setPaidResult(initialPaidResult);
+    } else {
+      resolvedRef.current = false;
+      setPaidResult(null);
+      pendingRef.current = null;
+      setPendingOrderInfo(null);
+      setError("");
+      setStatusMessage("");
+      setLoading(false);
+    }
+  }, [note?._id, initialPaidResult]);
 
   if (!note) return null;
 
   const typeMeta = getNoteTypeMeta(note.noteType);
+
+  function finalizeSuccess(data) {
+    if (resolvedRef.current || !mountedRef.current) return;
+    resolvedRef.current = true;
+    clearPendingOrder();
+    pendingRef.current = null;
+    setPendingOrderInfo(null);
+
+    saveOrderToLocal({
+      orderNumber: data.orderNumber,
+      noteTitle: data.noteTitle || note.title,
+      buyerEmail:
+        data.buyerEmail || buyerEmail.trim().toLowerCase(),
+      buyerPhone: data.buyerPhone || buyerPhone.trim(),
+      amountInr: note.priceInr,
+      createdAt: new Date().toISOString(),
+    });
+
+    setPaidResult(data);
+    setError("");
+    setStatusMessage("");
+    setLoading(false);
+
+    if (data.downloadUrl) {
+      triggerBrowserDownload(data.downloadUrl);
+    }
+  }
+
+  async function tryClaimOrder(info, attempts = 3) {
+    if (!info?.orderNumber || !info?.razorpayOrderId) return false;
+
+    for (let i = 0; i < attempts; i += 1) {
+      if (!mountedRef.current || resolvedRef.current) return true;
+      try {
+        const res = await fetch("/api/orders/claim", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderNumber: info.orderNumber,
+            razorpayOrderId: info.razorpayOrderId,
+          }),
+        });
+        const data = await parseJsonSafe(res);
+        if (res.ok && data.success && data.status === "PAID") {
+          finalizeSuccess(data);
+          return true;
+        }
+      } catch {
+        // Retry if transient network hiccup right after UPI app switch
+      }
+      if (i < attempts - 1) {
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    }
+    return false;
+  }
 
   function handleCopyOrderId() {
     if (!paidResult?.orderNumber) return;
@@ -79,6 +168,21 @@ export default function CheckoutModal({ note, onClose }) {
         throw new Error(createData.error || "Unable to initiate order.");
       }
 
+      const pendingMeta = {
+        orderNumber: createData.orderNumber,
+        razorpayOrderId: createData.razorpayOrderId,
+        noteId: note._id,
+        noteTitle: note.title,
+        noteType: note.noteType || "subject",
+        fileFormat: note.fileFormat || "pdf",
+        buyerEmail: buyerEmail.trim().toLowerCase(),
+        buyerPhone: buyerPhone.trim(),
+        amountInr: note.priceInr,
+      };
+      pendingRef.current = pendingMeta;
+      setPendingOrderInfo(pendingMeta);
+      savePendingOrder(pendingMeta);
+
       setStatusMessage("Loading Razorpay secure checkout...");
       const sdkLoaded = await loadRazorpayScript();
       if (!sdkLoaded || !window.Razorpay) {
@@ -107,12 +211,24 @@ export default function CheckoutModal({ note, onClose }) {
           color: typeMeta.hexColor || "#12365b",
         },
         modal: {
-          ondismiss: () => {
+          ondismiss: async () => {
+            // Wait briefly so Razorpay's handler fires first if payment succeeded cleanly
+            await new Promise((r) => setTimeout(r, 700));
+            if (!mountedRef.current || resolvedRef.current) return;
+
+            if (pendingRef.current) {
+              setLoading(true);
+              setStatusMessage("Checking payment status with Razorpay...");
+              const claimed = await tryClaimOrder(pendingRef.current, 3);
+              if (claimed || !mountedRef.current) return;
+            }
+
             setLoading(false);
             setStatusMessage("");
           },
         },
         handler: async (response) => {
+          if (resolvedRef.current) return;
           try {
             setLoading(true);
             setStatusMessage("Verifying payment & unlocking file...");
@@ -129,29 +245,17 @@ export default function CheckoutModal({ note, onClose }) {
 
             const verifyData = await parseJsonSafe(verifyRes);
             if (!verifyRes.ok) {
+              const recovered = await tryClaimOrder(pendingRef.current, 2);
+              if (recovered) return;
               throw new Error(
                 verifyData.error ||
-                  `Payment captured but verification failed. Use Order ID ${createData.orderNumber} on the Find My Order page.`
+                  `Payment captured! Use Order ID ${createData.orderNumber} on the Find My Order page.`
               );
             }
 
-            saveOrderToLocal({
-              orderNumber: verifyData.orderNumber,
-              noteTitle: verifyData.noteTitle || note.title,
-              buyerEmail: buyerEmail.trim().toLowerCase(),
-              buyerPhone: buyerPhone.trim(),
-              amountInr: note.priceInr,
-              createdAt: new Date().toISOString(),
-            });
-
-            setPaidResult(verifyData);
-            setStatusMessage("");
-            setLoading(false);
-
-            if (verifyData.downloadUrl) {
-              triggerBrowserDownload(verifyData.downloadUrl);
-            }
+            finalizeSuccess(verifyData);
           } catch (verifyErr) {
+            if (!mountedRef.current || resolvedRef.current) return;
             setError(verifyErr.message);
             setLoading(false);
             setStatusMessage("");
@@ -318,6 +422,33 @@ export default function CheckoutModal({ note, onClose }) {
               </button>
             </form>
 
+            {pendingOrderInfo && !loading && (
+              <div className="mt-2.5 p-2.5 rounded-lg bg-[#eef7ff] border border-[#c7e0f7] flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+                <span className="text-navy font-bold">
+                  Already completed UPI payment?
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setError("");
+                    setLoading(true);
+                    setStatusMessage("Confirming payment with Razorpay...");
+                    const ok = await tryClaimOrder(pendingOrderInfo, 2);
+                    if (!ok && mountedRef.current) {
+                      setLoading(false);
+                      setStatusMessage("");
+                      setError(
+                        `Payment for ${pendingOrderInfo.orderNumber} is not marked captured yet. If money was deducted, wait 10 seconds and tap Check Status again, or use Find My Order.`
+                      );
+                    }
+                  }}
+                  className="bg-navy text-white font-bold px-3 py-1.5 rounded-md cursor-pointer text-[11px]"
+                >
+                  Check Status &amp; Download →
+                </button>
+              </div>
+            )}
+
             <div className="mt-4 flex items-center gap-2 text-[11px] text-medmuted bg-medpale p-2.5 rounded-lg">
               <ShieldCheck className="w-4 h-4 text-medblue shrink-0" />
               <span>
@@ -372,9 +503,10 @@ export default function CheckoutModal({ note, onClose }) {
                 Downloads used: {paidResult.downloadCount} of{" "}
                 {paidResult.maxDownloads} · Link valid for 15 minutes
               </div>
-              {paidResult.invoiceSent && (
+              {(paidResult.invoiceSent || buyerEmail) && paidResult.invoiceSent && (
                 <div className="text-[11px] text-medgreen font-bold mt-1">
-                  ✓ Invoice &amp; Order ID emailed to {buyerEmail}
+                  ✓ Invoice &amp; Order ID emailed to{" "}
+                  {paidResult.buyerEmail || buyerEmail}
                 </div>
               )}
             </div>

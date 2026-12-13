@@ -203,6 +203,115 @@ router.post("/verify", verifyOrderLimiter, async (req, res, next) => {
 });
 
 /**
+ * POST /api/orders/claim
+ * Android/mobile safety endpoint: verifies payment directly with Razorpay API
+ * (or MongoDB PAID status from webhook) if the Razorpay frontend handler was
+ * dropped during an external UPI app switch or browser tab reload.
+ */
+router.post("/claim", verifyOrderLimiter, async (req, res, next) => {
+  try {
+    const { orderNumber, razorpayOrderId } = req.body || {};
+
+    if (
+      typeof orderNumber !== "string" ||
+      typeof razorpayOrderId !== "string" ||
+      !orderNumber.trim() ||
+      !razorpayOrderId.trim()
+    ) {
+      return res.status(400).json({ error: "Missing order lookup parameters." });
+    }
+
+    const cleanOrderNumber = orderNumber.trim().toUpperCase().slice(0, 40);
+    const cleanRzpOrderId = razorpayOrderId.trim().slice(0, 80);
+
+    const existingOrder = await Order.findOne({
+      orderNumber: cleanOrderNumber,
+      razorpayOrderId: cleanRzpOrderId,
+    });
+
+    if (!existingOrder) {
+      return res.status(404).json({ error: "Order not found." });
+    }
+
+    let isPaid = existingOrder.status === "PAID";
+    let capturedPaymentId = existingOrder.razorpayPaymentId || "";
+
+    if (!isPaid) {
+      try {
+        const razorpay = getRazorpayClient();
+        const paymentsResp = await razorpay.orders.fetchPayments(cleanRzpOrderId);
+        const items = Array.isArray(paymentsResp?.items) ? paymentsResp.items : [];
+        const captured = items.find((p) => p.status === "captured");
+        if (captured) {
+          isPaid = true;
+          capturedPaymentId = captured.id || capturedPaymentId;
+        }
+      } catch (rzpErr) {
+        console.error("Razorpay fetchPayments check failed:", rzpErr.message);
+      }
+    }
+
+    if (!isPaid) {
+      return res.json({
+        success: false,
+        status: existingOrder.status || "PENDING",
+        orderNumber: existingOrder.orderNumber,
+      });
+    }
+
+    const note = await Note.findById(existingOrder.noteId).select("+b2FileKey");
+    if (!note) {
+      return res.status(404).json({ error: "Associated note file was not found." });
+    }
+
+    const updatedOrder = await Order.findOneAndUpdate(
+      {
+        _id: existingOrder._id,
+        $expr: { $lt: ["$downloadCount", "$maxDownloads"] },
+      },
+      {
+        $set: {
+          status: "PAID",
+          ...(capturedPaymentId ? { razorpayPaymentId: capturedPaymentId } : {}),
+        },
+        $inc: { downloadCount: 1 },
+      },
+      { new: true }
+    );
+
+    if (!updatedOrder) {
+      return res.status(403).json({
+        error: `Download limit (${existingOrder.maxDownloads}) reached for order ${existingOrder.orderNumber}.`,
+      });
+    }
+
+    const [downloadUrl, invoiceResult] = await Promise.all([
+      createPresignedPdfUrl(note.b2FileKey, note.slug || note.title),
+      sendInvoiceOnce(updatedOrder._id, note),
+    ]);
+
+    return res.json({
+      success: true,
+      status: "PAID",
+      orderNumber: updatedOrder.orderNumber,
+      noteTitle: note.title,
+      fileFormat: note.fileFormat || "pdf",
+      amountInr: updatedOrder.amountInr,
+      buyerEmail: updatedOrder.buyerEmail,
+      buyerPhone: updatedOrder.buyerPhone,
+      downloadUrl,
+      expiresInSeconds: PRESIGN_EXPIRY_SECONDS,
+      downloadCount: updatedOrder.downloadCount,
+      maxDownloads: updatedOrder.maxDownloads,
+      remainingDownloads: Math.max(0, updatedOrder.maxDownloads - updatedOrder.downloadCount),
+      invoiceSent: Boolean(invoiceResult?.sent),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
  * POST /api/orders/webhook
  * Backup Razorpay webhook handler for payment.captured and payment.failed events.
  */

@@ -1,4 +1,6 @@
 const STORAGE_KEY = "sneha_nursing_recent_orders_v1";
+const PENDING_ORDER_KEY = "sneha_nursing_pending_checkout_v1";
+const PENDING_TTL_MS = 30 * 60 * 1000;
 
 export function getSavedOrders() {
   try {
@@ -8,6 +10,41 @@ export function getSavedOrders() {
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
+  }
+}
+
+export function savePendingOrder(pending) {
+  try {
+    localStorage.setItem(
+      PENDING_ORDER_KEY,
+      JSON.stringify({ ...pending, savedAt: Date.now() })
+    );
+  } catch {
+    // Ignore storage quota / private mode restrictions
+  }
+}
+
+export function getPendingOrder() {
+  try {
+    const raw = localStorage.getItem(PENDING_ORDER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.orderNumber || !parsed.razorpayOrderId) return null;
+    if (Date.now() - Number(parsed.savedAt || 0) > PENDING_TTL_MS) {
+      localStorage.removeItem(PENDING_ORDER_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingOrder() {
+  try {
+    localStorage.removeItem(PENDING_ORDER_KEY);
+  } catch {
+    // Ignore storage restrictions
   }
 }
 
