@@ -516,19 +516,37 @@ export default function HomePage() {
       </section>
 
       {/* STOREFRONT NOTES SECTION */}
-      <section className="bg-medpale py-14 md:py-16" id="notes">
+      <section
+        className="bg-gradient-to-b from-[#eaf4ff] via-[#f1f8ff] to-[#f5faff] py-10 md:py-14 border-t border-[#cbe2f8]"
+        id="notes"
+      >
         <div className="wrap">
-          <div className="text-center mx-auto mb-8 max-w-[680px]">
-            <span className="text-[10px] tracking-[2px] text-medblue font-bold uppercase">
-              YOUR STUDY DESK
+          <div className="text-center mx-auto mb-5 sm:mb-7 max-w-[760px]">
+            <span className="inline-block bg-navy text-medgold text-[10px] tracking-[1.8px] font-bold uppercase px-3 py-1 rounded-full">
+              ALL NOTES STORE · INSTANT PDF &amp; ZIP DELIVERY
             </span>
-            <h2 className="text-[30px] md:text-[34px] font-bold text-navy my-2.5">
-              Explore Nursing <span className="text-medpink">Notes</span>
+            <h2 className="text-[27px] sm:text-[34px] font-extrabold text-navy mt-2.5 mb-2 leading-tight">
+              Buy Any Type of <span className="text-medpink">Notes</span>
             </h2>
-            <p className="text-medmuted leading-[1.7] text-[14px]">
-              Preview a free 2-page sample, pay securely via Razorpay UPI/Card,
-              and download your PDF immediately — no login required.
+            <p className="text-[#2b4d6d] leading-[1.6] text-[13px] sm:text-[14.5px]">
+              Browse &amp; buy Topic PDFs (<b>₹11</b>), Complete Units (<b>₹51</b>),
+              Complete Subjects (<b>₹151</b>), Full Semesters (<b>₹799</b>), or
+              Course Bundles — preview free samples &amp; download instantly.
             </p>
+            <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mt-3 text-[10.5px] sm:text-[11.5px] font-bold">
+              <span className="bg-white border border-[#cde2f6] text-navy px-2.5 py-1 rounded-full">
+                ✓ Instant Razorpay UPI
+              </span>
+              <span className="bg-white border border-[#cde2f6] text-navy px-2.5 py-1 rounded-full">
+                ✓ Free Sample Preview
+              </span>
+              <span className="bg-white border border-[#cde2f6] text-navy px-2.5 py-1 rounded-full">
+                ✓ 3x Order ID Re-download
+              </span>
+              <span className="bg-white border border-[#cde2f6] text-navy px-2.5 py-1 rounded-full">
+                ✓ Zero Login
+              </span>
+            </div>
           </div>
 
           {fetchError && (
@@ -596,7 +614,10 @@ export default function HomePage() {
           </div>
 
           {/* Search Bar & Dynamic Course / Semester Filters */}
-          <div className="bg-white border border-[#dce9f5] rounded-xl p-3 sm:p-4 mb-5 shadow-[0_4px_14px_#173d5b08]">
+          <div className="bg-white border-2 border-[#c9e1f6] rounded-2xl p-3 sm:p-4 mb-5 shadow-[0_6px_18px_#173d5b0d]">
+            <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-medblue mb-2">
+              Search &amp; Filter All Notes
+            </div>
             <div className="grid grid-cols-2 md:grid-cols-[1.5fr_.75fr_.75fr] gap-2 sm:gap-3">
               <div className="relative col-span-2 md:col-span-1">
                 <Search className="w-4 h-4 text-medmuted absolute left-3.5 top-1/2 -translate-y-1/2" />
