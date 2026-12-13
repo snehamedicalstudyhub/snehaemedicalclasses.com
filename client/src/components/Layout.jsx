@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { BookOpen, Download, Menu, PlayCircle, X } from "lucide-react";
-import { SOCIAL_LINKS } from "../utils/socialLinks";
+import { SOCIAL_LINKS, SUPPORT_EMAIL, SUPPORT_MAILTO_URL } from "../utils/socialLinks";
 import SocialIcon from "./SocialIcon";
 
 const SECTION_LINKS = [
@@ -46,7 +46,12 @@ export default function Layout({ children }) {
       <div className="bg-navy-top text-[#e8f4ff] text-[12px] py-2 border-b border-[#ffffff1a]">
         <div className="wrap flex flex-wrap justify-between items-center gap-2.5">
           <span className="hidden md:inline-flex items-center gap-1.5 text-[11.5px] text-[#dceeff]">
-            <span>✉ Support: snehamedicalstudyhub@gmail.com</span>
+            <a
+              href={SUPPORT_MAILTO_URL}
+              className="hover:text-medgold transition-colors"
+            >
+              ✉ Support: {SUPPORT_EMAIL}
+            </a>
             <span className="text-[#ffffff4d]">•</span>
             <span>Instant PDF Delivery</span>
           </span>

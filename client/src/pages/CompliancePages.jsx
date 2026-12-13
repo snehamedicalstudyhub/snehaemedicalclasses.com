@@ -1,6 +1,12 @@
 import { Link } from "react-router-dom";
 import { Clock, Mail, MapPin, Phone, ShieldAlert } from "lucide-react";
-import { EDUCATOR_EMAIL, SOCIAL_LINKS } from "../utils/socialLinks";
+import {
+  SOCIAL_LINKS,
+  SUPPORT_EMAIL,
+  SUPPORT_MAILTO_URL,
+  SUPPORT_PHONE_NUMBER,
+  SUPPORT_WHATSAPP_URL,
+} from "../utils/socialLinks";
 import SocialIcon from "../components/SocialIcon";
 
 function PolicyShell({ tag, title, accent, subtitle, children }) {
@@ -48,15 +54,16 @@ export function AboutPage() {
           className="w-24 h-24 rounded-2xl object-cover border-2 border-[#f5d46b] shrink-0"
         />
         <div>
-          <span className="text-[10px] tracking-[2px] text-medblue font-bold uppercase">
-            EDUCATOR &amp; FOUNDER · SNEHA DIXIT
-          </span>
-          <h2 className="text-[22px] font-bold text-navy mb-1 mt-0.5">
-            Our Nursing Education Mission
+          <h2 className="text-[20px] sm:text-[22px] font-extrabold text-navy leading-tight">
+            SNEHA DIXIT
           </h2>
+          <div className="text-[11px] sm:text-[12px] tracking-[1.4px] text-medpink font-bold uppercase mt-0.5 mb-1.5">
+            ASSISTANT PROFESSOR, EDUCATOR &amp; FOUNDER
+          </div>
           <p className="text-medmuted text-[13px]">
-            Built to simplify medical &amp; nursing subjects into clear study
-            materials for students across India.
+            Our Nursing Education Mission — built to simplify medical &amp;
+            nursing subjects into clear study materials for students across
+            India.
           </p>
         </div>
       </div>
@@ -123,12 +130,21 @@ export function AboutPage() {
           ))}
         </div>
         <p className="text-[13px] text-medmuted">
-          For academic queries or collaborations:{" "}
+          For queries &amp; support:{" "}
           <a
-            href={`mailto:${EDUCATOR_EMAIL}`}
+            href={SUPPORT_MAILTO_URL}
             className="text-medblue font-bold hover:underline"
           >
-            {EDUCATOR_EMAIL}
+            {SUPPORT_EMAIL}
+          </a>
+          {" · "}WhatsApp:{" "}
+          <a
+            href={SUPPORT_WHATSAPP_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="text-medgreen font-bold hover:underline"
+          >
+            +91 {SUPPORT_PHONE_NUMBER}
           </a>
         </p>
       </div>
@@ -162,22 +178,39 @@ export function ContactPage() {
       subtitle="Have a question about a nursing note, payment confirmation, or PDF download link? Reach out to our team."
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-4 rounded-xl bg-medpale border border-[#dce9f5]">
+        <a
+          href={SUPPORT_MAILTO_URL}
+          className="block p-4 rounded-xl bg-medpale border border-[#dce9f5] hover:border-medblue transition-colors"
+        >
           <div className="flex items-center gap-2 font-bold text-navy mb-1">
             <Mail className="w-4 h-4 text-medblue" />
-            Support &amp; Educator Email
+            Support Email
           </div>
-          <p className="text-[13px]">Order Support: snehamedicalstudyhub@gmail.com</p>
-          <p className="text-[13px] mt-0.5">Queries &amp; Business: {EDUCATOR_EMAIL}</p>
-        </div>
+          <p className="text-[13px] font-bold text-medblue underline">
+            {SUPPORT_EMAIL}
+          </p>
+          <span className="text-[11px] text-medmuted block mt-0.5">
+            Tap to open Mail directly
+          </span>
+        </a>
 
-        <div className="p-4 rounded-xl bg-medpale border border-[#dce9f5]">
+        <a
+          href={SUPPORT_WHATSAPP_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="block p-4 rounded-xl bg-medpale border border-[#dce9f5] hover:border-medgreen transition-colors"
+        >
           <div className="flex items-center gap-2 font-bold text-navy mb-1">
-            <Phone className="w-4 h-4 text-medblue" />
-            Phone / WhatsApp Support
+            <Phone className="w-4 h-4 text-medgreen" />
+            WhatsApp / Phone Support
           </div>
-          <p className="text-[13px]">+91-94549-47065</p>
-        </div>
+          <p className="text-[13px] font-bold text-medgreen underline">
+            +91 {SUPPORT_PHONE_NUMBER}
+          </p>
+          <span className="text-[11px] text-medmuted block mt-0.5">
+            Tap to chat on WhatsApp directly
+          </span>
+        </a>
 
         <div className="p-4 rounded-xl bg-medpale border border-[#dce9f5]">
           <div className="flex items-center gap-2 font-bold text-navy mb-1">
@@ -298,7 +331,13 @@ export function PrivacyPolicyPage() {
       <h3 className="text-[17px] font-bold text-navy">5. Contact</h3>
       <p>
         For privacy inquiries or data deletion requests, email{" "}
-        <b>snehamedicalstudyhub@gmail.com</b>.
+        <a
+          href={SUPPORT_MAILTO_URL}
+          className="text-medblue font-bold hover:underline"
+        >
+          {SUPPORT_EMAIL}
+        </a>
+        .
       </p>
     </PolicyShell>
   );
@@ -412,7 +451,13 @@ export function RefundPolicyPage() {
         <li>
           If you received a corrupted file, experienced a double charge, or
           used all 3 attempts due to a network failure, email{" "}
-          <b>snehamedicalstudyhub@gmail.com</b> with your Order ID and Razorpay
+          <a
+            href={SUPPORT_MAILTO_URL}
+            className="text-medblue font-bold hover:underline"
+          >
+            {SUPPORT_EMAIL}
+          </a>{" "}
+          with your Order ID and Razorpay
           Payment ID. Our support team will issue a replacement PDF link (or
           refund a verified duplicate payment within 5–7 business days).
         </li>

@@ -972,10 +972,15 @@ export default function HomePage() {
             />
           </div>
           <div>
-            <span className="text-[10px] tracking-[2px] text-medblue font-bold uppercase">
-              ABOUT US · SNEHA DIXIT
-            </span>
-            <h2 className="text-[28px] md:text-[32px] font-bold text-navy my-2">
+            <div className="mb-1.5">
+              <div className="text-[16px] sm:text-[18px] font-extrabold text-navy leading-tight">
+                SNEHA DIXIT
+              </div>
+              <div className="text-[10.5px] sm:text-[11px] tracking-[1.4px] text-medpink font-bold uppercase mt-0.5">
+                ASSISTANT PROFESSOR, EDUCATOR &amp; FOUNDER
+              </div>
+            </div>
+            <h2 className="text-[26px] md:text-[31px] font-bold text-navy my-1.5">
               Helping students learn with{" "}
               <span className="text-medpink">clarity.</span>
             </h2>
