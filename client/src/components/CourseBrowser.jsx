@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { ArrowLeft, BookOpen, ChevronRight, Layers, Sparkles } from "lucide-react";
 import {
   NURSING_COURSES,
@@ -16,6 +17,29 @@ export default function CourseBrowser({
 }) {
   const activeCourse = findCurriculumCourse(selectedCourse);
   const activeTerm = findCurriculumTerm(activeCourse, selectedSemester);
+  const [activeGroupName, setActiveGroupName] = useState(null);
+
+  const termEntries = activeTerm
+    ? activeTerm.items || activeTerm.subjects
+    : [];
+
+  const activeGroup = activeGroupName
+    ? termEntries.find(
+        (entry) => typeof entry === "object" && entry.name === activeGroupName
+      ) || null
+    : null;
+
+  useEffect(() => {
+    setActiveGroupName(null);
+  }, [selectedCourse, selectedSemester]);
+
+  const headerTitle = !activeCourse
+    ? "1. Select Your Nursing Course"
+    : !activeTerm
+      ? `2. Select ${activeCourse.step2Label || "Year / Semester"} in ${activeCourse.name}`
+      : activeGroup
+        ? `4. Choose Final Subject in ${activeGroup.name} (${activeTerm.name})`
+        : `3. Choose Subject in ${activeCourse.name} (${activeTerm.name})`;
 
   return (
     <div className="bg-[#eef6ff] border-2 border-[#b7daf7] rounded-[18px] overflow-hidden shadow-[0_10px_28px_#0d3b6618]">
@@ -26,24 +50,29 @@ export default function CourseBrowser({
             COURSE-WISE NOTES FINDER
           </span>
           <h2 className="text-[19px] sm:text-[23px] font-bold leading-snug mt-0.5">
-            {!activeCourse
-              ? "1. Select Your Nursing Course"
-              : !activeTerm
-                ? `2. Select Year / Semester in ${activeCourse.name}`
-                : `3. Choose Subject in ${activeCourse.name} (${activeTerm.name})`}
+            {headerTitle}
           </h2>
         </div>
 
         {(activeCourse || selectedSubject !== "All") && (
           <div className="flex items-center gap-2">
-            {activeTerm ? (
+            {activeGroup ? (
+              <button
+                type="button"
+                onClick={() => setActiveGroupName(null)}
+                className="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/30 text-white text-[12px] font-bold px-3.5 py-2 rounded-lg cursor-pointer transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Back to {activeTerm.name}
+              </button>
+            ) : activeTerm ? (
               <button
                 type="button"
                 onClick={() => onSelectSemester("All")}
                 className="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/30 text-white text-[12px] font-bold px-3.5 py-2 rounded-lg cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                All {activeCourse?.name} Terms
+                All {activeCourse?.name} Options
               </button>
             ) : (
               <button
@@ -83,6 +112,22 @@ export default function CourseBrowser({
             {activeTerm && (
               <>
                 <ChevronRight className="w-3.5 h-3.5 text-[#5b7f9e]" />
+                <button
+                  type="button"
+                  onClick={() => setActiveGroupName(null)}
+                  className={`cursor-pointer ${
+                    activeGroup || (selectedSubject && selectedSubject !== "All")
+                      ? "text-[#095591] hover:underline"
+                      : "text-navy"
+                  }`}
+                >
+                  {activeTerm.name}
+                </button>
+              </>
+            )}
+            {activeGroup && (
+              <>
+                <ChevronRight className="w-3.5 h-3.5 text-[#5b7f9e]" />
                 <span
                   className={
                     selectedSubject && selectedSubject !== "All"
@@ -90,7 +135,7 @@ export default function CourseBrowser({
                       : "text-navy"
                   }
                 >
-                  {activeTerm.name}
+                  {activeGroup.name}
                 </span>
               </>
             )}
@@ -140,7 +185,7 @@ export default function CourseBrowser({
           </div>
         )}
 
-        {/* STEP 2: Vertical Up-to-Down List of Years / Semesters / Phases */}
+        {/* STEP 2: Vertical Up-to-Down List of Years / Semesters / Options */}
         {activeCourse && !activeTerm && (
           <div className="space-y-4">
             <div
@@ -172,35 +217,67 @@ export default function CourseBrowser({
             </div>
 
             <div className="flex flex-col gap-2.5">
-              {activeCourse.terms.map((term, idx) => (
-                <button
-                  key={term.name}
-                  type="button"
-                  onClick={() => onSelectSemester(term.name)}
-                  className={`w-full p-3.5 sm:px-4 rounded-xl border-2 ${activeCourse.borderClass} ${activeCourse.cardBg} text-left transition-all cursor-pointer shadow-xs hover:shadow-sm flex items-center justify-between gap-3`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`w-8 h-8 rounded-lg ${activeCourse.accentBar} text-white font-extrabold text-[13px] flex items-center justify-center shrink-0`}
-                    >
-                      {idx + 1}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[14px] sm:text-[15px] font-extrabold text-navy">
-                        {term.name}
-                      </div>
-                      <div className="text-[11.5px] text-[#355370]">
-                        {term.subjects.length}{" "}
-                        {term.subjects.length === 1 ? "Subject" : "Subjects"} included
+              {activeCourse.terms.map((term, idx) => {
+                const isDirectSelected =
+                  term.isDirectSubject && selectedSubject === term.name;
+                return (
+                  <button
+                    key={term.name}
+                    type="button"
+                    onClick={() => {
+                      if (term.isDirectSubject) {
+                        onSelectSubject(term.name, { scrollToResults: true });
+                      } else {
+                        onSelectSemester(term.name);
+                      }
+                    }}
+                    className={`w-full p-3.5 sm:px-4 rounded-xl border-2 text-left transition-all cursor-pointer shadow-xs hover:shadow-sm flex items-center justify-between gap-3 ${
+                      isDirectSelected
+                        ? "bg-navy text-white border-navy shadow-md"
+                        : `${activeCourse.borderClass} ${activeCourse.cardBg} text-navy`
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`w-8 h-8 rounded-lg font-extrabold text-[13px] flex items-center justify-center shrink-0 ${
+                          isDirectSelected
+                            ? "bg-white/15 text-medgold"
+                            : `${activeCourse.accentBar} text-white`
+                        }`}
+                      >
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[14px] sm:text-[15px] font-extrabold">
+                          {term.name}
+                        </div>
+                        <div
+                          className={`text-[11.5px] ${
+                            isDirectSelected ? "text-[#d5e7f8]" : "text-[#355370]"
+                          }`}
+                        >
+                          {term.summaryLabel ||
+                            `${term.subjects.length} ${
+                              term.subjects.length === 1 ? "Subject" : "Subjects"
+                            } included`}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-[12px] font-bold text-navy shrink-0">
-                    Open
-                    <ChevronRight className="w-4 h-4 text-medblue" />
-                  </span>
-                </button>
-              ))}
+                    <span
+                      className={`inline-flex items-center gap-1 text-[12px] font-bold shrink-0 ${
+                        isDirectSelected ? "text-medgold" : "text-navy"
+                      }`}
+                    >
+                      {term.isDirectSubject ? "View Notes" : "Open"}
+                      <ChevronRight
+                        className={`w-4 h-4 ${
+                          isDirectSelected ? "text-medgold" : "text-medblue"
+                        }`}
+                      />
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             {activeCourse.note && (
@@ -211,7 +288,7 @@ export default function CourseBrowser({
           </div>
         )}
 
-        {/* STEP 3: Vertical Up-to-Down List of Subjects Inside Selected Term */}
+        {/* STEP 3 / 4: Vertical Up-to-Down List of Subjects (and nested Speciality Courses) */}
         {activeCourse && activeTerm && (
           <div className="space-y-4">
             <div
@@ -220,9 +297,8 @@ export default function CourseBrowser({
               <div className="flex items-center gap-2 text-[13px] font-bold text-navy">
                 <Layers className="w-4 h-4 text-medblue" />
                 <span>
-                  {activeCourse.name} · {activeTerm.name} (
-                  {activeTerm.subjects.length}{" "}
-                  {activeTerm.subjects.length === 1 ? "Subject" : "Subjects"})
+                  {activeCourse.name} · {activeTerm.name}
+                  {activeGroup ? ` · ${activeGroup.name}` : ""}
                 </span>
               </div>
               <button
@@ -236,53 +312,73 @@ export default function CourseBrowser({
             </div>
 
             <div className="flex flex-col gap-2">
-              {activeTerm.subjects.map((subjectName, idx) => {
-                const isSelected = selectedSubject === subjectName;
-                return (
-                  <button
-                    key={subjectName}
-                    type="button"
-                    onClick={() =>
-                      onSelectSubject(subjectName, { scrollToResults: true })
-                    }
-                    className={`w-full p-3 sm:px-4 rounded-xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                      isSelected
-                        ? "bg-navy text-white border-navy shadow-md"
-                        : `${activeCourse.cardBg} text-navy ${activeCourse.borderClass}`
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span
-                        className={`w-8 h-8 rounded-lg font-extrabold text-[12px] flex items-center justify-center shrink-0 ${
-                          isSelected
-                            ? "bg-white/15 text-medgold"
-                            : `${activeCourse.accentBar} text-white`
-                        }`}
-                      >
-                        {idx + 1}
-                      </span>
-                      <div className="flex items-center gap-2 min-w-0">
-                        <BookOpen
-                          className={`w-4 h-4 shrink-0 ${
-                            isSelected ? "text-medgold" : "text-medblue"
-                          }`}
-                        />
-                        <span className="text-[13.5px] sm:text-[14px] font-bold leading-snug">
-                          {subjectName}
-                        </span>
-                      </div>
-                    </div>
-                    <span
-                      className={`inline-flex items-center gap-1 text-[11.5px] font-bold shrink-0 ${
-                        isSelected ? "text-medgold" : "text-[#095591]"
+              {(activeGroup ? activeGroup.children : termEntries).map(
+                (entry, idx) => {
+                  const isGroup = typeof entry === "object" && Array.isArray(entry.children);
+                  const label = isGroup ? entry.name : entry;
+                  const isSelected = !isGroup && selectedSubject === label;
+
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => {
+                        if (isGroup) {
+                          setActiveGroupName(entry.name);
+                        } else {
+                          onSelectSubject(label, { scrollToResults: true });
+                        }
+                      }}
+                      className={`w-full p-3 sm:px-4 rounded-xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                        isSelected
+                          ? "bg-navy text-white border-navy shadow-md"
+                          : `${activeCourse.cardBg} text-navy ${activeCourse.borderClass}`
                       }`}
                     >
-                      View Notes
-                      <ChevronRight className="w-4 h-4" />
-                    </span>
-                  </button>
-                );
-              })}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`w-8 h-8 rounded-lg font-extrabold text-[12px] flex items-center justify-center shrink-0 ${
+                            isSelected
+                              ? "bg-white/15 text-medgold"
+                              : `${activeCourse.accentBar} text-white`
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {isGroup ? (
+                              <Layers className="w-4 h-4 shrink-0 text-medblue" />
+                            ) : (
+                              <BookOpen
+                                className={`w-4 h-4 shrink-0 ${
+                                  isSelected ? "text-medgold" : "text-medblue"
+                                }`}
+                              />
+                            )}
+                            <span className="text-[13.5px] sm:text-[14px] font-bold leading-snug">
+                              {label}
+                            </span>
+                          </div>
+                          {isGroup && entry.subtitle && (
+                            <div className="text-[11px] text-[#355370] mt-0.5 pl-6">
+                              {entry.subtitle}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 text-[11.5px] font-bold shrink-0 ${
+                          isSelected ? "text-medgold" : "text-[#095591]"
+                        }`}
+                      >
+                        {isGroup ? "Open 5 Courses" : "View Notes"}
+                        <ChevronRight className="w-4 h-4" />
+                      </span>
+                    </button>
+                  );
+                }
+              )}
             </div>
           </div>
         )}

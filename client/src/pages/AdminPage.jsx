@@ -943,6 +943,16 @@ export default function AdminPage() {
                                       subject: "",
                                     }));
                                   } else {
+                                    const pickedTerm = findCurriculumTerm(
+                                      selectedCurriculumCourse,
+                                      val
+                                    );
+                                    const autoSubject =
+                                      val === "All Semesters"
+                                        ? "All Subjects"
+                                        : pickedTerm?.isDirectSubject
+                                          ? pickedTerm.subjects[0] || ""
+                                          : "";
                                     setCustomFields((p) => ({
                                       ...p,
                                       semester: false,
@@ -951,10 +961,7 @@ export default function AdminPage() {
                                     setForm((p) => ({
                                       ...p,
                                       semesterName: val,
-                                      subject:
-                                        val === "All Semesters"
-                                          ? "All Subjects"
-                                          : "",
+                                      subject: autoSubject,
                                     }));
                                   }
                                 }}
