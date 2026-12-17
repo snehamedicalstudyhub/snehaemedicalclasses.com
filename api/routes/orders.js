@@ -25,6 +25,16 @@ function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
 }
 
+function buildWatermarkMeta(order) {
+  const digits = normalizePhoneDigits(order.buyerPhone);
+  const phoneHint = digits.length >= 4 ? `••${digits.slice(-4)}` : "";
+  return {
+    orderNumber: order.orderNumber,
+    buyerName: order.buyerName || "Verified Student",
+    phoneHint,
+  };
+}
+
 async function generateUniqueOrderNumber() {
   const year = new Date().getFullYear();
   for (let attempt = 0; attempt < 6; attempt += 1) {
@@ -160,10 +170,7 @@ router.post("/verify", verifyOrderLimiter, async (req, res, next) => {
     }
 
     const updatedOrder = await Order.findOneAndUpdate(
-      {
-        _id: existingOrder._id,
-        $expr: { $lt: ["$downloadCount", "$maxDownloads"] },
-      },
+      { _id: existingOrder._id },
       {
         $set: {
           status: "PAID",
@@ -175,13 +182,7 @@ router.post("/verify", verifyOrderLimiter, async (req, res, next) => {
       { new: true }
     );
 
-    if (!updatedOrder) {
-      return res.status(403).json({
-        error: `Download limit (${existingOrder.maxDownloads}) reached for order ${existingOrder.orderNumber}.`,
-      });
-    }
-
-    const [downloadUrl, invoiceResult] = await Promise.all([
+    const [viewUrl, invoiceResult] = await Promise.all([
       createPresignedPdfUrl(note.b2FileKey, note.slug || note.title),
       sendInvoiceOnce(updatedOrder._id, note),
     ]);
@@ -190,11 +191,12 @@ router.post("/verify", verifyOrderLimiter, async (req, res, next) => {
       success: true,
       orderNumber: updatedOrder.orderNumber,
       noteTitle: note.title,
-      downloadUrl,
+      fileFormat: note.fileFormat || "pdf",
+      viewUrl,
       expiresInSeconds: PRESIGN_EXPIRY_SECONDS,
-      downloadCount: updatedOrder.downloadCount,
-      maxDownloads: updatedOrder.maxDownloads,
-      remainingDownloads: Math.max(0, updatedOrder.maxDownloads - updatedOrder.downloadCount),
+      viewCount: updatedOrder.downloadCount,
+      unlimitedViews: true,
+      watermark: buildWatermarkMeta(updatedOrder),
       invoiceSent: Boolean(invoiceResult?.sent),
     });
   } catch (err) {
@@ -271,10 +273,7 @@ router.post("/claim", verifyOrderLimiter, async (req, res, next) => {
     }
 
     const updatedOrder = await Order.findOneAndUpdate(
-      {
-        _id: existingOrder._id,
-        $expr: { $lt: ["$downloadCount", "$maxDownloads"] },
-      },
+      { _id: existingOrder._id },
       {
         $set: {
           status: "PAID",
@@ -285,13 +284,7 @@ router.post("/claim", verifyOrderLimiter, async (req, res, next) => {
       { new: true }
     );
 
-    if (!updatedOrder) {
-      return res.status(403).json({
-        error: `Download limit (${existingOrder.maxDownloads}) reached for order ${existingOrder.orderNumber}.`,
-      });
-    }
-
-    const [downloadUrl, invoiceResult] = await Promise.all([
+    const [viewUrl, invoiceResult] = await Promise.all([
       createPresignedPdfUrl(note.b2FileKey, note.slug || note.title),
       sendInvoiceOnce(updatedOrder._id, note),
     ]);
@@ -304,11 +297,11 @@ router.post("/claim", verifyOrderLimiter, async (req, res, next) => {
       fileFormat: note.fileFormat || "pdf",
       amountInr: updatedOrder.amountInr,
       buyerEmail: updatedOrder.buyerEmail,
-      downloadUrl,
+      viewUrl,
       expiresInSeconds: PRESIGN_EXPIRY_SECONDS,
-      downloadCount: updatedOrder.downloadCount,
-      maxDownloads: updatedOrder.maxDownloads,
-      remainingDownloads: Math.max(0, updatedOrder.maxDownloads - updatedOrder.downloadCount),
+      viewCount: updatedOrder.downloadCount,
+      unlimitedViews: true,
+      watermark: buildWatermarkMeta(updatedOrder),
       invoiceSent: Boolean(invoiceResult?.sent),
     });
   } catch (err) {
@@ -429,16 +422,13 @@ router.post("/recover", recoverOrderLimiter, async (req, res, next) => {
       {
         _id: order._id,
         status: "PAID",
-        $expr: { $lt: ["$downloadCount", "$maxDownloads"] },
       },
       { $inc: { downloadCount: 1 } },
       { new: true }
     );
 
     if (!updatedOrder) {
-      return res.status(403).json({
-        error: `Download limit (${order.maxDownloads}/${order.maxDownloads}) reached for this order. Contact support if you need help.`,
-      });
+      return res.status(404).json({ error: "Paid order was not found." });
     }
 
     const note = await Note.findById(updatedOrder.noteId).select("+b2FileKey");
@@ -446,7 +436,7 @@ router.post("/recover", recoverOrderLimiter, async (req, res, next) => {
       return res.status(404).json({ error: "Associated PDF note was not found." });
     }
 
-    const [downloadUrl, invoiceResult] = await Promise.all([
+    const [viewUrl, invoiceResult] = await Promise.all([
       createPresignedPdfUrl(note.b2FileKey, note.slug || note.title),
       sendInvoiceOnce(updatedOrder._id, note),
     ]);
@@ -455,11 +445,12 @@ router.post("/recover", recoverOrderLimiter, async (req, res, next) => {
       success: true,
       orderNumber: updatedOrder.orderNumber,
       noteTitle: note.title,
-      downloadUrl,
+      fileFormat: note.fileFormat || "pdf",
+      viewUrl,
       expiresInSeconds: PRESIGN_EXPIRY_SECONDS,
-      downloadCount: updatedOrder.downloadCount,
-      maxDownloads: updatedOrder.maxDownloads,
-      remainingDownloads: Math.max(0, updatedOrder.maxDownloads - updatedOrder.downloadCount),
+      viewCount: updatedOrder.downloadCount,
+      unlimitedViews: true,
+      watermark: buildWatermarkMeta(updatedOrder),
       invoiceSent: Boolean(invoiceResult?.sent),
     });
   } catch (err) {
@@ -511,9 +502,8 @@ router.post("/find", recoverOrderLimiter, async (req, res, next) => {
         subject: order.noteId?.subject || "",
         semesterOrExam: order.noteId?.semesterOrExam || "",
         amountInr: order.amountInr,
-        downloadCount: order.downloadCount,
-        maxDownloads: order.maxDownloads,
-        remainingDownloads: Math.max(0, order.maxDownloads - order.downloadCount),
+        viewCount: order.downloadCount,
+        unlimitedViews: true,
         createdAt: order.createdAt,
       }));
 

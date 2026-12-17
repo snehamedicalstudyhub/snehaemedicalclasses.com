@@ -37,7 +37,6 @@ import {
   isSafeHttpUrl,
   parseJsonSafe,
   saveOrderToLocal,
-  triggerBrowserDownload,
 } from "../utils/storage";
 import { SOCIAL_LINKS } from "../utils/socialLinks";
 import SocialIcon from "../components/SocialIcon";
@@ -97,16 +96,16 @@ const GALLERY_ITEMS = [
 
 const FAQS = [
   {
-    q: "How do I receive my PDF notes after payment?",
-    a: "Immediately after your Razorpay UPI, Card, or NetBanking payment succeeds, a secure 15-minute direct download button appears right on your screen and starts downloading automatically.",
+    q: "How do I read my PDF notes after payment?",
+    a: "Immediately after your Razorpay UPI, Card, or NetBanking payment succeeds, your notes open inside our secure view-only reader on screen—no file download needed.",
   },
   {
     q: "Do I need to create an account or log in?",
-    a: "No! Nursing Notes Hub works with zero-login guest checkout. You only enter your Name, Email, and WhatsApp/Phone number so we can generate your unique Order ID (SNH-2026-XXXX).",
+    a: "No! Nursing Notes Hub works with zero-login guest checkout. You only enter your Name, Email, and WhatsApp/Phone number so we can generate your unique Order ID (SNH-2026-XXXXXX).",
   },
   {
-    q: "What if I close the page or want to download again on my phone/laptop?",
-    a: "Click 'Download Again / Find Order' in the top bar anytime. Enter your Order ID and Email or Phone to generate a fresh 15-minute download link (up to 3 downloads per paid order).",
+    q: "What if I close the page or want to read again on my phone/laptop?",
+    a: "Click 'Read Notes / Find Order' in the top bar anytime. Enter your Order ID and Email or Phone to open and view your purchased notes anytime—with no view limit.",
   },
   {
     q: "Can I preview the quality before buying?",
@@ -172,9 +171,6 @@ export default function HomePage() {
             },
             paidResult: data,
           });
-          if (data.downloadUrl) {
-            triggerBrowserDownload(data.downloadUrl);
-          }
         }
       })
       .catch(() => {});
@@ -415,7 +411,7 @@ export default function HomePage() {
           <span>✦ Quality Nursing Notes</span>
           <span>✦ Instant Razorpay UPI Delivery</span>
           <span>✦ Free 2-Page Sample Preview</span>
-          <span>✦ 3x Order ID Re-download</span>
+          <span>✦ Unlimited Order ID View Access</span>
         </div>
       </div>
 
@@ -724,7 +720,7 @@ export default function HomePage() {
                 ✓ Free Sample Preview
               </span>
               <span className="bg-white border border-[#cde2f6] text-navy px-2.5 py-1 rounded-full">
-                ✓ 3x Order ID Re-download
+                ✓ Unlimited Order ID View Access
               </span>
               <span className="bg-white border border-[#cde2f6] text-navy px-2.5 py-1 rounded-full">
                 ✓ Zero Login
@@ -1208,7 +1204,7 @@ export default function HomePage() {
                             ₹{note.priceInr}
                           </div>
                           <div className="text-[9.5px] font-bold text-medmuted mt-0.5">
-                            3x Downloads · UPI Ready
+                            View-Only · Unlimited via Order ID
                           </div>
                         </div>
 

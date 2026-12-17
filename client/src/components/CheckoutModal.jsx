@@ -5,7 +5,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
-  Download,
+  Eye,
   Lock,
   Loader2,
   ShieldCheck,
@@ -13,14 +13,13 @@ import {
 } from "lucide-react";
 import {
   clearPendingOrder,
-  isSafeHttpUrl,
   parseJsonSafe,
   saveOrderToLocal,
   savePendingOrder,
-  triggerBrowserDownload,
 } from "../utils/storage";
 import { getNoteTypeMeta } from "../utils/noteTypes";
 import NoteMetaBadges from "./NoteMetaBadges";
+import ProtectedNoteReader from "./ProtectedNoteReader";
 
 function loadRazorpayScript() {
   return new Promise((resolve) => {
@@ -51,6 +50,7 @@ export default function CheckoutModal({
   const [paidResult, setPaidResult] = useState(initialPaidResult);
   const [pendingOrderInfo, setPendingOrderInfo] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [readerOpen, setReaderOpen] = useState(false);
 
   const mountedRef = useRef(true);
   const resolvedRef = useRef(Boolean(initialPaidResult));
@@ -75,6 +75,7 @@ export default function CheckoutModal({
       setError("");
       setStatusMessage("");
       setLoading(false);
+      setReaderOpen(false);
     }
   }, [note?._id, initialPaidResult]);
 
@@ -103,10 +104,6 @@ export default function CheckoutModal({
     setError("");
     setStatusMessage("");
     setLoading(false);
-
-    if (data.downloadUrl) {
-      triggerBrowserDownload(data.downloadUrl);
-    }
   }
 
   async function tryClaimOrder(info, attempts = 3) {
@@ -399,8 +396,8 @@ export default function CheckoutModal({
                 <AlertTriangle className="w-4 h-4 text-[#b45309] shrink-0 mt-0.5" />
                 <span>
                   <b>Important:</b> Do <b>not</b> close or refresh during
-                  payment. After payment, copy your <b>Order ID</b> and your{" "}
-                  <b>download starts automatically</b>.
+                  payment. After payment, copy your <b>Order ID</b>—your{" "}
+                  <b>view-only notes reader</b> unlocks immediately.
                 </span>
               </div>
 
@@ -445,7 +442,7 @@ export default function CheckoutModal({
                   }}
                   className="bg-navy text-white font-bold px-3 py-1.5 rounded-md cursor-pointer text-[11px]"
                 >
-                  Check Status &amp; Download →
+                  Check Status &amp; View Notes →
                 </button>
               </div>
             )}
@@ -453,9 +450,8 @@ export default function CheckoutModal({
             <div className="mt-4 flex items-center gap-2 text-[11px] text-medmuted bg-medpale p-2.5 rounded-lg">
               <ShieldCheck className="w-4 h-4 text-medblue shrink-0" />
               <span>
-                No account needed. Your notes unlock immediately after Razorpay
-                payment and stay saved under your Order ID for up to 3
-                re-downloads.
+                No account needed. Your notes unlock immediately for{" "}
+                <b>unlimited view-only reading</b> using your Order ID.
               </span>
             </div>
           </>
@@ -501,8 +497,9 @@ export default function CheckoutModal({
                 </button>
               </div>
               <div className="text-[11px] text-medmuted mt-1.5">
-                Downloads used: {paidResult.downloadCount} of{" "}
-                {paidResult.maxDownloads} · Link valid for 15 minutes
+                Unlimited View-Only Access anytime via Order ID (
+                {paidResult.viewCount || 1} view
+                {(paidResult.viewCount || 1) === 1 ? "" : "s"} opened)
               </div>
               {(paidResult.invoiceSent || buyerEmail) && paidResult.invoiceSent && (
                 <div className="text-[11px] text-medgreen font-bold mt-1">
@@ -513,42 +510,49 @@ export default function CheckoutModal({
             </div>
 
             <div className="bg-[#eaf8f0] border border-[#b6e5cb] rounded-xl px-3.5 py-2.5 mb-3 text-[#135c35] text-[12.5px] font-bold">
-              ✓ Your {note.fileFormat === "zip" ? "ZIP Bundle" : "PDF"} download
-              has started automatically!
+              ✓ Payment verified! Your notes are unlocked for view-only reading.
               <span className="block text-[11px] font-normal text-[#2b6f4a] mt-0.5">
-                Check your Downloads folder or phone notification bar.
+                Tap below to open the protected reader with your Order ID anytime.
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-2 text-[12px] text-medmuted">
-              <span>Download not started?</span>
-              <a
-                href={
-                  isSafeHttpUrl(paidResult.downloadUrl)
-                    ? paidResult.downloadUrl
-                    : "#"
-                }
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11.5px] px-3 py-1.5 rounded-lg transition-colors"
-              >
-                <Download className="w-3.5 h-3.5 text-medblue" />
-                Click to download
-              </a>
-            </div>
+            <button
+              type="button"
+              onClick={() => setReaderOpen(true)}
+              disabled={!paidResult.viewUrl}
+              className="w-full bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold text-[14.5px] py-3.5 px-5 rounded-xl shadow-[0_6px_14px_rgba(22,163,74,0.28)] inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            >
+              <Eye className="w-4 h-4" />
+              Open &amp; View Notes Now →
+            </button>
 
             <div className="mt-4 text-[12px] text-medmuted">
-              Need it later on another device?{" "}
+              Want to read later on your phone or laptop?{" "}
               <Link
                 to="/recover"
                 onClick={onClose}
                 className="text-medblue font-bold underline"
               >
-                Use Find My Order
+                Open with Order ID on Find My Order
               </Link>
             </div>
           </div>
         )}
       </div>
+
+      <ProtectedNoteReader
+        open={Boolean(readerOpen && paidResult?.viewUrl)}
+        title={paidResult?.noteTitle || note.title}
+        viewUrl={paidResult?.viewUrl}
+        fileFormat={paidResult?.fileFormat || note.fileFormat || "pdf"}
+        watermark={
+          paidResult?.watermark || {
+            orderNumber: paidResult?.orderNumber,
+            buyerName: buyerName.trim() || "Verified Student",
+          }
+        }
+        onClose={() => setReaderOpen(false)}
+      />
     </div>
   );
 }

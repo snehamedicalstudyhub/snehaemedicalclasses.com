@@ -369,17 +369,16 @@ export function TermsPage() {
       </p>
 
       <h3 className="text-[17px] font-bold text-navy">
-        2. Delivery &amp; Download Limits
+        2. Delivery &amp; View-Only Access
       </h3>
       <p>
-        Upon successful payment verification through Razorpay, a temporary
-        15-minute presigned download URL is generated. To prevent unauthorized
-        link sharing, each paid order is permitted up to{" "}
-        <b>3 secure downloads</b> via the checkout screen or the{" "}
+        Upon successful payment verification through Razorpay, your notes unlock
+        immediately in our watermarked view-only reader. You can open and read
+        your purchased notes anytime with no view limit via the{" "}
         <Link to="/recover" className="text-medblue font-bold underline">
           Find My Order
         </Link>{" "}
-        page.
+        page using your Order ID.
       </p>
 
       <h3 className="text-[17px] font-bold text-navy">

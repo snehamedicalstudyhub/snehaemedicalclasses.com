@@ -120,7 +120,7 @@ export default function Layout({ children }) {
               className="inline-flex items-center gap-1.5 bg-[#eaf4fb] hover:bg-[#d8ecfb] text-navy border border-[#cfe3f4] px-3.5 py-2 rounded-lg text-[12px] font-bold transition-colors"
             >
               <Download className="w-3.5 h-3.5 text-medblue" />
-              Download Again / Find Order
+              Read Notes / Find Order
             </Link>
           </nav>
 
@@ -162,7 +162,7 @@ export default function Layout({ children }) {
                 className="mt-2 min-h-[44px] inline-flex items-center justify-center gap-2 bg-navy text-white py-2.5 px-4 rounded-lg text-[13px] font-bold"
               >
                 <Download className="w-4 h-4 text-medgold" />
-                Download Again / Find Order
+                Read Notes / Find Order
               </Link>
             </nav>
           )}

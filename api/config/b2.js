@@ -43,8 +43,8 @@ function sanitizeFilenameBase(filenameBase) {
 }
 
 /**
- * Generate a temporary 15-minute presigned download URL from private Backblaze B2 storage.
- * Automatically preserves .zip vs .pdf extension and content type.
+ * Generate a temporary 15-minute presigned inline view URL from private Backblaze B2 storage.
+ * Uses inline disposition so browsers stream into the view-only reader instead of downloading.
  */
 async function createPresignedPdfUrl(b2FileKey, filenameBase = "nursing-notes") {
   const bucket = process.env.B2_BUCKET_NAME;
@@ -63,7 +63,7 @@ async function createPresignedPdfUrl(b2FileKey, filenameBase = "nursing-notes") 
   const command = new GetObjectCommand({
     Bucket: bucket,
     Key: b2FileKey,
-    ResponseContentDisposition: `attachment; filename="${safeName}.${ext}"`,
+    ResponseContentDisposition: `inline; filename="${safeName}.${ext}"`,
     ResponseContentType: contentType,
   });
 

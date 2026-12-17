@@ -764,8 +764,7 @@ export default function AdminPage() {
                                     )}
                                   </div>
                                   <div>
-                                    Downloads: <b>{order.downloadCount}</b> /{" "}
-                                    {order.maxDownloads}
+                                    Views opened: <b>{order.downloadCount}</b>
                                   </div>
                                   {order.razorpayPaymentId && (
                                     <div className="text-[10px]">

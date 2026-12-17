@@ -4,16 +4,15 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
-  Download,
+  Eye,
   HelpCircle,
   Loader2,
   Search,
 } from "lucide-react";
+import ProtectedNoteReader from "../components/ProtectedNoteReader";
 import {
   getSavedOrders,
-  isSafeHttpUrl,
   parseJsonSafe,
-  triggerBrowserDownload,
 } from "../utils/storage";
 
 export default function RecoverOrderPage() {
@@ -24,7 +23,8 @@ export default function RecoverOrderPage() {
   const [lookupEmail, setLookupEmail] = useState("");
   const [lookupPhone, setLookupPhone] = useState("");
   const [foundOrders, setFoundOrders] = useState([]);
-  const [downloadingOrder, setDownloadingOrder] = useState("");
+  const [openingOrder, setOpeningOrder] = useState("");
+  const [readerOpen, setReaderOpen] = useState(false);
 
   const [recentOrders, setRecentOrders] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -60,6 +60,7 @@ export default function RecoverOrderPage() {
     try {
       const data = await requestDownloadLink(orderNumber, identifier);
       setResult(data);
+      setReaderOpen(true);
     } catch (err) {
       setError(err.message || "Recovery request failed.");
     } finally {
@@ -95,10 +96,10 @@ export default function RecoverOrderPage() {
     }
   }
 
-  async function handleDownloadFoundOrder(order) {
+  async function handleOpenFoundOrder(order) {
     setError("");
     setResult(null);
-    setDownloadingOrder(order.orderNumber);
+    setOpeningOrder(order.orderNumber);
     try {
       const data = await requestDownloadLink(order.orderNumber, lookupEmail);
       setResult(data);
@@ -107,19 +108,18 @@ export default function RecoverOrderPage() {
           item.orderNumber === order.orderNumber
             ? {
                 ...item,
-                downloadCount: data.downloadCount,
-                remainingDownloads: data.remainingDownloads,
+                viewCount: data.viewCount,
               }
             : item
         )
       );
-      if (data.downloadUrl) {
-        triggerBrowserDownload(data.downloadUrl);
+      if (data.viewUrl) {
+        setReaderOpen(true);
       }
     } catch (err) {
       setError(err.message);
     } finally {
-      setDownloadingOrder("");
+      setOpeningOrder("");
     }
   }
 
@@ -139,12 +139,12 @@ export default function RecoverOrderPage() {
             GUEST ORDER RECOVERY
           </span>
           <h1 className="text-[32px] md:text-[44px] font-bold mt-3 mb-2">
-            Find My Order &amp; <span className="text-medgold">Download Again</span>
+            Find My Order &amp; <span className="text-medgold">View Notes Anytime</span>
           </h1>
           <p className="text-[#e2f2ff] text-[14px] max-w-[640px]">
-            Enter your Order ID (for example, <b>SNH-2026-1234</b>) and Email
-            or Phone—or switch to <b>Forgot Order ID?</b> to find your purchases
-            using your checkout Email and Phone number.
+            Enter your Order ID (for example, <b>SNH-2026-A4F9C2</b>) and Email
+            or Phone—or switch to <b>Forgot Order ID?</b> to open your purchased
+            notes in the protected view-only reader anytime.
           </p>
         </div>
       </section>
@@ -220,11 +220,11 @@ export default function RecoverOrderPage() {
             {mode === "orderId" ? (
               <>
                 <h2 className="text-[22px] font-bold text-navy mb-1">
-                  Recover Your Paid PDF Notes
+                  Open Your Purchased Notes
                 </h2>
                 <p className="text-[13px] text-medmuted mb-5">
-                  Each paid order includes up to 3 secure downloads across your
-                  phone, tablet, or laptop.
+                  View your watermarked PDF notes online anytime using your
+                  Order ID—no view limit across your phone, tablet, or laptop.
                 </p>
 
                 <form onSubmit={handleRecover} className="space-y-4">
@@ -269,7 +269,7 @@ export default function RecoverOrderPage() {
                     ) : (
                       <>
                         <Search className="w-4 h-4 text-medgold" />
-                        Generate Fresh Download Link
+                        Verify &amp; Open Protected Viewer
                       </>
                     )}
                   </button>
@@ -352,28 +352,24 @@ export default function RecoverOrderPage() {
                             {order.noteTitle}
                           </div>
                           <div className="text-[11px] text-medmuted mt-0.5">
-                            Paid ₹{order.amountInr} · Downloads left:{" "}
-                            {order.remainingDownloads} of {order.maxDownloads}
+                            Paid ₹{order.amountInr} · Unlimited View-Only Access
                           </div>
                         </div>
                         <button
                           type="button"
-                          disabled={
-                            order.remainingDownloads <= 0 ||
-                            downloadingOrder === order.orderNumber
-                          }
-                          onClick={() => handleDownloadFoundOrder(order)}
+                          disabled={openingOrder === order.orderNumber}
+                          onClick={() => handleOpenFoundOrder(order)}
                           className="bg-medgreen hover:bg-[#126f40] text-white font-bold text-[12px] px-4 py-2.5 rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
                         >
-                          {downloadingOrder === order.orderNumber ? (
+                          {openingOrder === order.orderNumber ? (
                             <>
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              Preparing...
+                              Opening...
                             </>
                           ) : (
                             <>
-                              <Download className="w-3.5 h-3.5" />
-                              Download PDF
+                              <Eye className="w-3.5 h-3.5" />
+                              View Notes
                             </>
                           )}
                         </button>
@@ -396,21 +392,22 @@ export default function RecoverOrderPage() {
                 <div className="flex flex-wrap items-center gap-3 text-[12px] text-medmuted mb-4">
                   <span className="inline-flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5 text-medblue" />
-                    Link expires in 15 minutes
+                    Session valid for 15 minutes (re-open anytime)
                   </span>
                   <span>
-                    Downloads used: {result.downloadCount} / {result.maxDownloads} (
-                    {result.remainingDownloads} remaining)
+                    Unlimited View-Only Access · Opened {result.viewCount || 1}{" "}
+                    {(result.viewCount || 1) === 1 ? "time" : "times"}
                   </span>
                 </div>
-                <a
-                  href={isSafeHttpUrl(result.downloadUrl) ? result.downloadUrl : "#"}
-                  rel="noopener noreferrer"
-                  className="w-full bg-medgreen hover:bg-[#126f40] text-white font-bold py-3.5 px-4 rounded-lg text-[14px] inline-flex items-center justify-center gap-2 transition-colors"
+                <button
+                  type="button"
+                  onClick={() => setReaderOpen(true)}
+                  disabled={!result.viewUrl}
+                  className="w-full bg-medgreen hover:bg-[#126f40] text-white font-bold py-3.5 px-4 rounded-lg text-[14px] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
-                  <Download className="w-4 h-4" />
-                  Download PDF Now
-                </a>
+                  <Eye className="w-4 h-4" />
+                  Open &amp; View Notes Now
+                </button>
               </div>
             )}
 
@@ -423,6 +420,14 @@ export default function RecoverOrderPage() {
           </div>
         </div>
       </section>
+      <ProtectedNoteReader
+        open={Boolean(readerOpen && result?.viewUrl)}
+        title={result?.noteTitle}
+        viewUrl={result?.viewUrl}
+        fileFormat={result?.fileFormat || "pdf"}
+        watermark={result?.watermark || { orderNumber: result?.orderNumber }}
+        onClose={() => setReaderOpen(false)}
+      />
     </>
   );
 }

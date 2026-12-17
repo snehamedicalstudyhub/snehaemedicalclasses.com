@@ -67,14 +67,14 @@ function buildInvoiceHtml(order, note) {
         SNEHA E-MEDICAL CLASSES · NURSING NOTES HUB
       </div>
       <h1 style="margin:8px 0 4px;font-size:22px;">Payment Receipt &amp; Invoice</h1>
-      <p style="margin:0;font-size:13px;color:#e2f2ff;">Thank you for your purchase! Save this Order ID for future PDF re-downloads.</p>
+      <p style="margin:0;font-size:13px;color:#e2f2ff;">Thank you for your purchase! Save this Order ID to open and view your notes online anytime.</p>
     </div>
 
     <div style="padding:24px 28px;">
       <div style="background:#f2f8fd;border:1px solid #d5e4f2;border-radius:10px;padding:16px;margin-bottom:20px;">
         <div style="font-size:11px;color:#6d8092;text-transform:uppercase;font-weight:bold;">Your Order ID</div>
         <div style="font-size:22px;font-weight:bold;color:#12365b;letter-spacing:1px;margin-top:4px;">${escapeHtml(order.orderNumber)}</div>
-        <div style="font-size:12px;color:#16834c;font-weight:bold;margin-top:4px;">Status: PAID · Up to ${order.maxDownloads || 3} downloads included</div>
+        <div style="font-size:12px;color:#16834c;font-weight:bold;margin-top:4px;">Status: PAID · Unlimited online view-only access included</div>
       </div>
 
       <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px;">
@@ -126,7 +126,7 @@ function buildInvoiceHtml(order, note) {
 
       <div style="text-align:center;margin:24px 0;">
         <a href="${recoverUrl}" style="display:inline-block;background:#16834c;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:13px 24px;border-radius:8px;">
-          Download PDF Again Anytime →
+          Open &amp; View Notes Anytime →
         </a>
         <p style="font-size:11px;color:#6d8092;margin-top:10px;">
           Use your Order ID (<b>${escapeHtml(order.orderNumber)}</b>) and your Email/Phone at ${escapeHtml(recoverUrl)}

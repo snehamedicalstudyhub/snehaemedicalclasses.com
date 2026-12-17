@@ -226,7 +226,7 @@ export default function NotePage() {
                       ₹{note.priceInr}
                     </div>
                     <div className="text-[11.5px] text-[#355370] mt-1">
-                      Includes up to 3 downloads via Order ID · Zero Login Needed
+                      Unlimited view-only reading via Order ID · Zero Login Needed
                     </div>
                   </div>
 
@@ -247,7 +247,7 @@ export default function NotePage() {
                       className="inline-flex items-center justify-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold text-[15px] px-7 py-3.5 rounded-xl cursor-pointer transition-colors shadow-[0_6px_14px_rgba(22,163,74,0.28)]"
                     >
                       <ShoppingBag className="w-4 h-4" />
-                      Buy &amp; Download Now — ₹{note.priceInr}
+                      Buy &amp; Read Now — ₹{note.priceInr}
                     </button>
                   </div>
                 </div>
