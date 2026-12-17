@@ -2,6 +2,7 @@ export const SUPPORT_EMAIL = "snehaemedicalclasses@gmail.com";
 export const SUPPORT_MAILTO_URL = `mailto:${SUPPORT_EMAIL}`;
 export const SUPPORT_PHONE_NUMBER = "8299385628";
 export const SUPPORT_WHATSAPP_URL = `https://wa.me/91${SUPPORT_PHONE_NUMBER}`;
+export const TUTORIAL_YOUTUBE_URL = "https://www.youtube.com/@snehaemedicalclasses";
 
 export const SOCIAL_LINKS = [
   {

@@ -17,6 +17,7 @@ import SamplePreviewModal from "../components/SamplePreviewModal";
 import CourseBrowser from "../components/CourseBrowser";
 import ExamBrowser from "../components/ExamBrowser";
 import HeroBanner from "../components/HeroBanner";
+import WelcomeNoticeModal from "../components/WelcomeNoticeModal";
 import {
   NOTE_TYPES,
   formatMetadataLabel,
@@ -1518,6 +1519,17 @@ export default function HomePage() {
           setRecoveredCheckout(null);
           setSelectedNote(null);
         }}
+      />
+
+      {/* WELCOME / TUTORIAL NOTICE POPUP */}
+      <WelcomeNoticeModal
+        suppress={Boolean(
+          recoveredCheckout ||
+            selectedNote ||
+            detailsNote ||
+            sampleNote ||
+            getPendingOrder()
+        )}
       />
     </>
   );
