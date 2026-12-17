@@ -86,7 +86,7 @@ function getPublicSiteUrl() {
     .map((s) => s.trim().replace(/\/+$/, ""))
     .filter((u) => /^https?:\/\//i.test(u));
   const customDomain = clientList.find((u) => !u.includes("vercel.app") && !u.includes("localhost"));
-  return customDomain || clientList[0] || "https://sneha-nursing-notes-hub.vercel.app";
+  return customDomain || clientList[0] || "https://snehaemedicalclasses.com";
 }
 
 function escapeXml(str) {

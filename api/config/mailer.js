@@ -30,10 +30,23 @@ function escapeHtml(text) {
     .replace(/"/g, "&quot;");
 }
 
+function resolvePublicSiteUrl() {
+  const fromSite = String(process.env.SITE_URL || "").trim();
+  if (/^https?:\/\//i.test(fromSite)) {
+    return fromSite.replace(/\/+$/, "");
+  }
+  const clientList = String(process.env.CLIENT_URL || "")
+    .split(",")
+    .map((s) => s.trim().replace(/\/+$/, ""))
+    .filter((u) => /^https?:\/\//i.test(u));
+  const customDomain = clientList.find(
+    (u) => !u.includes("vercel.app") && !u.includes("localhost")
+  );
+  return customDomain || clientList[0] || "https://snehaemedicalclasses.com";
+}
+
 function buildInvoiceHtml(order, note) {
-  const siteUrl = (
-    process.env.CLIENT_URL || "https://sneha-nursing-notes-hub.vercel.app"
-  ).replace(/\/+$/, "");
+  const siteUrl = resolvePublicSiteUrl();
   const recoverUrl = `${siteUrl}/recover`;
   const formattedDate = new Date(order.createdAt || Date.now()).toLocaleString(
     "en-IN",

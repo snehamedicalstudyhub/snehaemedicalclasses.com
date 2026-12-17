@@ -1,37 +1,72 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://sneha-nursing-notes-hub.vercel.app/</loc>
-    <changefreq>weekly</changefreq>
+    <loc>https://snehaemedicalclasses.com/</loc>
+    <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://sneha-nursing-notes-hub.vercel.app/recover</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <loc>https://snehaemedicalclasses.com/courses/anm</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://sneha-nursing-notes-hub.vercel.app/about</loc>
+    <loc>https://snehaemedicalclasses.com/courses/gnm</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://snehaemedicalclasses.com/courses/bsc-nursing</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://snehaemedicalclasses.com/courses/pbbsc-nursing</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://snehaemedicalclasses.com/courses/msc-nursing</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://snehaemedicalclasses.com/courses/phd-nursing</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://snehaemedicalclasses.com/courses/competitive-exams</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://snehaemedicalclasses.com/recover</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sneha-nursing-notes-hub.vercel.app/contact</loc>
+    <loc>https://snehaemedicalclasses.com/about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sneha-nursing-notes-hub.vercel.app/privacy-policy</loc>
+    <loc>https://snehaemedicalclasses.com/contact</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://snehaemedicalclasses.com/privacy-policy</loc>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://sneha-nursing-notes-hub.vercel.app/terms</loc>
+    <loc>https://snehaemedicalclasses.com/terms</loc>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://sneha-nursing-notes-hub.vercel.app/refund-policy</loc>
+    <loc>https://snehaemedicalclasses.com/refund-policy</loc>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
