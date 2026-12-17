@@ -128,6 +128,7 @@ export default function AdminPage() {
   const [notes, setNotes] = useState([]);
   const [notesLoading, setNotesLoading] = useState(false);
   const [notesTypeFilter, setNotesTypeFilter] = useState("all");
+  const [notesAdminSearch, setNotesAdminSearch] = useState("");
 
   const [activeTab, setActiveTab] = useState("notes"); // "notes" | "orders"
   const [orders, setOrders] = useState([]);
@@ -447,10 +448,24 @@ export default function AdminPage() {
     }
   }
 
-  const visibleAdminNotes =
-    notesTypeFilter === "all"
-      ? notes
-      : notes.filter((n) => (n.noteType || "subject") === notesTypeFilter);
+  const visibleAdminNotes = notes.filter((n) => {
+    if (notesTypeFilter !== "all" && (n.noteType || "subject") !== notesTypeFilter) {
+      return false;
+    }
+    const q = notesAdminSearch.trim().toLowerCase();
+    if (!q) return true;
+    const hay = `${n.title || ""} ${n.courseName || ""} ${n.semesterName || ""} ${n.subject || ""} ${n.unitName || ""} ${n.topicName || ""}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  const adminTermLabel =
+    form.courseName === COMPETITIVE_EXAM_COURSE.name
+      ? "Exam Category (Nursing / Non Nursing)"
+      : form.courseName === "Ph.D. Nursing"
+        ? "Module / Coursework"
+        : form.courseName === "B.Sc. Nursing"
+          ? "Semester"
+          : "Semester / Year";
 
   const selectedCurriculumCourse = !customFields.course
     ? findAnyCourseDefinition(form.courseName)
@@ -920,7 +935,7 @@ export default function AdminPage() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                         <div>
                           <label className="block text-[12px] font-bold text-navy mb-1">
-                            Semester / Year
+                            {adminTermLabel}
                           </label>
                           {selectedCurriculumCourse ? (
                             <>
@@ -972,7 +987,9 @@ export default function AdminPage() {
                                 }}
                                 className="w-full px-3.5 py-2.5 border border-[#d5e3ef] bg-white rounded-lg text-[14px] focus:outline-none focus:border-medblue"
                               >
-                                <option value="">-- Select Term --</option>
+                                <option value="">
+                                  -- Select {adminTermLabel} --
+                                </option>
                                 {selectedCurriculumCourse.terms.map((t) => (
                                   <option key={t.name} value={t.name}>
                                     {t.name}
@@ -1323,7 +1340,19 @@ export default function AdminPage() {
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                        <div className="relative">
+                          <Search className="w-3.5 h-3.5 text-medmuted absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="search"
+                            value={notesAdminSearch}
+                            onChange={(e) => setNotesAdminSearch(e.target.value)}
+                            placeholder="Filter listed notes..."
+                            className="w-full sm:w-[210px] pl-8 pr-3 py-1.5 border border-[#d5e3ef] rounded-lg text-[12px] focus:outline-none focus:border-medblue"
+                          />
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5">
                         <button
                           type="button"
                           onClick={() => setNotesTypeFilter("all")}
@@ -1349,6 +1378,7 @@ export default function AdminPage() {
                             {t.label}
                           </button>
                         ))}
+                        </div>
                       </div>
                     </div>
 
@@ -1394,6 +1424,9 @@ export default function AdminPage() {
                                     </span>
                                   </div>
                                   <div className="text-[12px] text-medmuted mt-0.5">
+                                    {note.courseName ? (
+                                      <b className="text-navy">{note.courseName} · </b>
+                                    ) : null}
                                     {note.subject}
                                     {note.semesterName
                                       ? ` · ${formatMetadataLabel("Semester", note.semesterName)}`
