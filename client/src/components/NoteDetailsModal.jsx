@@ -97,10 +97,10 @@ export default function NoteDetailsModal({ note, onClose, onBuy, onPreviewSample
           <button
             type="button"
             onClick={() => onBuy(note)}
-            className={`inline-flex items-center justify-center gap-2 font-bold text-[13px] py-3 px-4 rounded-lg transition-colors cursor-pointer ${typeMeta.buttonClass}`}
+            className="inline-flex items-center justify-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold text-[14px] py-3.5 px-4 rounded-xl transition-colors cursor-pointer shadow-[0_5px_12px_rgba(22,163,74,0.28)]"
           >
             <ShoppingBag className="w-4 h-4" />
-            Buy / Checkout — ₹{note.priceInr}
+            Buy Notes Now — ₹{note.priceInr}
           </button>
         </div>
       </div>

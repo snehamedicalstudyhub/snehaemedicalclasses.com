@@ -1109,19 +1109,34 @@ export default function HomePage() {
                     </span>
                   </div>
 
-                  {/* Optional Uploaded Cover Thumbnail (compact) */}
-                  {hasSafeCover && (
-                    <div className="h-[72px] overflow-hidden bg-[#f2f8fd]">
-                      <img
-                        src={note.coverImageUrl}
-                        alt={note.title}
-                        className="w-full h-full object-cover"
-                      />
+                  {/* Real Nursing Notes Product Image */}
+                  <Link
+                    to={`/note?slug=${encodeURIComponent(note.slug)}`}
+                    className="relative block h-[126px] sm:h-[134px] overflow-hidden bg-[#eaf4fc] border-b border-[#e0ecf6] group"
+                  >
+                    <img
+                      src={
+                        hasSafeCover
+                          ? note.coverImageUrl
+                          : "/assets/notes-card-cover.jpg"
+                      }
+                      alt={`${note.title} nursing notes preview`}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 h-11 bg-gradient-to-t from-[#081f38]/80 to-transparent pointer-events-none" />
+                    <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between gap-2 text-[10px] font-extrabold text-white">
+                      <span className="bg-[#092f61]/85 backdrop-blur-xs px-2 py-0.5 rounded-full uppercase tracking-wide truncate">
+                        {note.courseName || "Nursing Notes"}
+                      </span>
+                      <span className="bg-[#16a34a] px-2 py-0.5 rounded-full uppercase tracking-wide shrink-0 shadow-xs">
+                        Instant {note.fileFormat === "zip" ? "ZIP" : "PDF"}
+                      </span>
                     </div>
-                  )}
+                  </Link>
 
-                  {/* Compact Card Body */}
-                  <div className="p-3 sm:p-3.5 flex-1 flex flex-col">
+                  {/* Card Body */}
+                  <div className="p-3.5 sm:p-4 flex-1 flex flex-col">
                     <div className="flex flex-wrap gap-1 mb-1.5">
                       {note.subject && (
                         <span className="bg-[#f2f8fd] text-medblue border border-[#dcebf7] px-1.5 py-0.5 rounded text-[9.5px] font-bold">
@@ -1149,7 +1164,7 @@ export default function HomePage() {
                       )}
                     </div>
 
-                    <h3 className="text-[14px] font-bold text-navy leading-snug mb-1 line-clamp-2">
+                    <h3 className="text-[15px] font-extrabold text-navy leading-snug mb-1 line-clamp-2">
                       <Link
                         to={`/note?slug=${encodeURIComponent(note.slug)}`}
                         className="hover:text-medblue hover:underline"
@@ -1157,67 +1172,51 @@ export default function HomePage() {
                         {note.title}
                       </Link>
                     </h3>
-                    <p className="text-[11.5px] leading-[1.45] text-medmuted mb-2.5 line-clamp-2">
+                    <p className="text-[11.5px] leading-[1.45] text-medmuted mb-3 line-clamp-2">
                       {note.description}
                     </p>
 
-                    <div className="mt-auto pt-2 border-t border-[#edf4fa] space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[18px] font-bold text-medgreen">
-                          ₹{note.priceInr}
-                        </span>
-                        <span className="bg-[#eaf5ff] text-medblue px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide uppercase">
-                          Instant {note.fileFormat === "zip" ? "ZIP" : "PDF"}
-                        </span>
-                      </div>
+                    <div className="mt-auto pt-2.5 border-t border-[#e8f1f9] space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="text-[22px] font-extrabold text-[#15803d] leading-none">
+                            ₹{note.priceInr}
+                          </div>
+                          <div className="text-[9.5px] font-bold text-medmuted mt-0.5">
+                            3x Downloads · UPI Ready
+                          </div>
+                        </div>
 
-                      {hasSafeSample ? (
-                        <div className="grid grid-cols-3 gap-1.5">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <button
                             type="button"
                             onClick={() => setDetailsNote(note)}
-                            className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2 px-1.5 rounded-lg transition-colors cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-1.5 px-2.5 rounded-lg transition-colors cursor-pointer"
                           >
                             <Info className="w-3 h-3 text-medblue shrink-0" />
                             Details
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setSampleNote(note)}
-                            className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2 px-1.5 rounded-lg transition-colors cursor-pointer"
-                          >
-                            <Eye className="w-3 h-3 text-medblue shrink-0" />
-                            Sample
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedNote(note)}
-                            className={`inline-flex items-center justify-center gap-1 font-bold text-[11px] py-2 px-1.5 rounded-lg transition-colors cursor-pointer ${typeMeta.buttonClass}`}
-                          >
-                            <ShoppingBag className="w-3 h-3 shrink-0" />
-                            Buy ₹{note.priceInr}
-                          </button>
+                          {hasSafeSample && (
+                            <button
+                              type="button"
+                              onClick={() => setSampleNote(note)}
+                              className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-1.5 px-2.5 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Eye className="w-3 h-3 text-medblue shrink-0" />
+                              Sample
+                            </button>
+                          )}
                         </div>
-                      ) : (
-                        <div className="grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setDetailsNote(note)}
-                            className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2 px-2 rounded-lg transition-colors cursor-pointer"
-                          >
-                            <Info className="w-3.5 h-3.5 text-medblue" />
-                            Details
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedNote(note)}
-                            className={`inline-flex items-center justify-center gap-1 font-bold text-[11px] py-2 px-2 rounded-lg transition-colors cursor-pointer ${typeMeta.buttonClass}`}
-                          >
-                            <ShoppingBag className="w-3.5 h-3.5" />
-                            Buy — ₹{note.priceInr}
-                          </button>
-                        </div>
-                      )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedNote(note)}
+                        className="w-full bg-[#16a34a] hover:bg-[#15803d] active:scale-[0.99] text-white font-extrabold text-[14px] py-3 px-4 rounded-xl shadow-[0_6px_14px_rgba(22,163,74,0.28)] inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
+                      >
+                        <ShoppingBag className="w-4 h-4 shrink-0" />
+                        Buy Notes Now — ₹{note.priceInr}
+                      </button>
                     </div>
                   </div>
                 </article>

@@ -189,6 +189,18 @@ export default function NotePage() {
                 </span>
               </div>
 
+              <div className="h-[175px] sm:h-[220px] overflow-hidden bg-[#eaf4fc] border-b border-[#e0ecf6]">
+                <img
+                  src={
+                    isSafeHttpUrl(note.coverImageUrl)
+                      ? note.coverImageUrl
+                      : "/assets/notes-card-cover.jpg"
+                  }
+                  alt={`${note.title} nursing notes preview`}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+
               <div className="p-5 sm:p-8">
                 <h1 className="text-[24px] sm:text-[32px] font-extrabold text-navy leading-tight mb-3">
                   {note.title}
@@ -232,10 +244,10 @@ export default function NotePage() {
                     <button
                       type="button"
                       onClick={() => setCheckoutNote(note)}
-                      className={`inline-flex items-center justify-center gap-2 font-bold text-[14px] px-6 py-3 rounded-xl cursor-pointer transition-colors shadow-sm ${typeMeta.buttonClass}`}
+                      className="inline-flex items-center justify-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold text-[15px] px-7 py-3.5 rounded-xl cursor-pointer transition-colors shadow-[0_6px_14px_rgba(22,163,74,0.28)]"
                     >
                       <ShoppingBag className="w-4 h-4" />
-                      Buy &amp; Download — ₹{note.priceInr}
+                      Buy &amp; Download Now — ₹{note.priceInr}
                     </button>
                   </div>
                 </div>

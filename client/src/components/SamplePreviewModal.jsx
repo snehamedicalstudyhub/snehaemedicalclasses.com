@@ -276,7 +276,7 @@ export default function SamplePreviewModal({ note, onClose, onBuy }) {
           <button
             type="button"
             onClick={() => onBuy(note)}
-            className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 font-bold text-[13px] px-5 py-2.5 rounded-lg cursor-pointer transition-colors ${typeMeta.buttonClass}`}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold text-[14px] px-6 py-3 rounded-xl cursor-pointer transition-colors shadow-[0_5px_12px_rgba(22,163,74,0.28)]"
           >
             <ShoppingBag className="w-4 h-4" />
             Buy Full Notes — ₹{note.priceInr}
