@@ -3,7 +3,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 const Note = require("../models/Note");
 const Order = require("../models/Order");
-const { createPresignedUploadUrl } = require("../config/b2");
+const { createPresignedUploadUrl, deleteB2Object } = require("../config/b2");
 const { createRateLimiter, getClientIp } = require("../middleware/rateLimit");
 
 const router = express.Router();
@@ -26,6 +26,25 @@ function isSafeB2Key(key, prefix) {
 function isSafeAssetUrl(url) {
   if (!url) return true;
   return /^https:\/\//i.test(url) || (url.startsWith("/") && !url.startsWith("//"));
+}
+
+async function deleteUnreferencedB2Keys(keys) {
+  const uniqueKeys = [...new Set((keys || []).map((k) => String(k || "").trim()).filter(Boolean))];
+  const deletedKeys = [];
+  for (const key of uniqueKeys) {
+    try {
+      const stillUsed = await Note.exists({
+        $or: [{ b2FileKey: key }, { sampleB2Key: key }],
+      });
+      if (!stillUsed) {
+        const res = await deleteB2Object(key);
+        if (res.deleted) deletedKeys.push(key);
+      }
+    } catch (err) {
+      console.error(`Failed to delete B2 object ${key}:`, err.message);
+    }
+  }
+  return deletedKeys;
 }
 
 function isValidAdminKey(providedKey) {
@@ -312,6 +331,9 @@ router.patch("/notes/:id", async (req, res, next) => {
       return res.status(404).json({ error: "Note not found." });
     }
 
+    const previousB2Key = existing.b2FileKey || "";
+    const previousSampleKey = existing.sampleB2Key || "";
+
     const body = req.body || {};
     if (body.title !== undefined) {
       const cleanTitle = String(body.title).trim();
@@ -407,6 +429,18 @@ router.patch("/notes/:id", async (req, res, next) => {
     }
 
     await existing.save();
+
+    const replacedKeys = [];
+    if (previousB2Key && previousB2Key !== existing.b2FileKey) {
+      replacedKeys.push(previousB2Key);
+    }
+    if (previousSampleKey && previousSampleKey !== existing.sampleB2Key) {
+      replacedKeys.push(previousSampleKey);
+    }
+    if (replacedKeys.length > 0) {
+      await deleteUnreferencedB2Keys(replacedKeys);
+    }
+
     return res.json({ note: existing.toObject() });
   } catch (err) {
     next(err);
@@ -415,7 +449,7 @@ router.patch("/notes/:id", async (req, res, next) => {
 
 /**
  * DELETE /api/admin/notes/:id
- * Remove a note listing from the catalog.
+ * Remove a note listing from MongoDB AND delete its PDF/ZIP + sample files from Backblaze B2.
  */
 router.delete("/notes/:id", async (req, res, next) => {
   try {
@@ -423,11 +457,15 @@ router.delete("/notes/:id", async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({ error: "Invalid note ID." });
     }
-    const deleted = await Note.findByIdAndDelete(id);
+    const deleted = await Note.findByIdAndDelete(id).select("+b2FileKey +sampleB2Key");
     if (!deleted) {
       return res.status(404).json({ error: "Note not found." });
     }
-    return res.json({ deleted: true, id });
+    const deletedB2Keys = await deleteUnreferencedB2Keys([
+      deleted.b2FileKey,
+      deleted.sampleB2Key,
+    ]);
+    return res.json({ deleted: true, id, deletedB2Keys });
   } catch (err) {
     next(err);
   }

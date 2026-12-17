@@ -2,6 +2,9 @@ const {
   S3Client,
   GetObjectCommand,
   PutObjectCommand,
+  DeleteObjectCommand,
+  DeleteObjectsCommand,
+  ListObjectVersionsCommand,
 } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 
@@ -116,9 +119,51 @@ async function createPresignedUploadUrl(b2FileKey, contentType = "application/pd
   return getSignedUrl(client, command, { expiresIn: PRESIGN_EXPIRY_SECONDS });
 }
 
+async function deleteB2Object(b2FileKey) {
+  const bucket = process.env.B2_BUCKET_NAME;
+  const key = String(b2FileKey || "").trim();
+  if (!bucket || !key) return { deleted: false, key };
+
+  const client = getB2Client();
+  await client.send(
+    new DeleteObjectCommand({
+      Bucket: bucket,
+      Key: key,
+    })
+  );
+
+  // Also clear any non-current versions / delete markers so B2 frees storage immediately
+  try {
+    const vers = await client.send(
+      new ListObjectVersionsCommand({
+        Bucket: bucket,
+        Prefix: key,
+      })
+    );
+    const exactVersions = [
+      ...(vers.Versions || []).filter((v) => v.Key === key),
+      ...(vers.DeleteMarkers || []).filter((d) => d.Key === key),
+    ].map((item) => ({ Key: item.Key, VersionId: item.VersionId }));
+
+    if (exactVersions.length > 0) {
+      await client.send(
+        new DeleteObjectsCommand({
+          Bucket: bucket,
+          Delete: { Objects: exactVersions },
+        })
+      );
+    }
+  } catch (err) {
+    console.warn("B2 version cleanup warning:", err.message);
+  }
+
+  return { deleted: true, key };
+}
+
 module.exports = {
   PRESIGN_EXPIRY_SECONDS,
   createPresignedPdfUrl,
   createPresignedSampleViewUrl,
   createPresignedUploadUrl,
+  deleteB2Object,
 };

@@ -427,7 +427,7 @@ export default function AdminPage() {
 
   async function handleDelete(note) {
     const confirmed = window.confirm(
-      `Delete "${note.title}" from the website catalog? (Existing student orders stay safe.)`
+      `Permanently delete "${note.title}" from both your database and Backblaze B2 cloud storage? (Use "Hide" instead if you only want to stop showing it to students.)`
     );
     if (!confirmed) return;
 
