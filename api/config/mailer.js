@@ -42,7 +42,7 @@ function resolvePublicSiteUrl() {
   const customDomain = clientList.find(
     (u) => !u.includes("vercel.app") && !u.includes("localhost")
   );
-  return customDomain || clientList[0] || "https://snehaemedicalclasses.com";
+  return customDomain || clientList[0] || "https://sneha-nursing-notes-hub.vercel.app";
 }
 
 function buildInvoiceHtml(order, note) {

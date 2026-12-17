@@ -3,4 +3,4 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 
-Sitemap: https://snehaemedicalclasses.com/sitemap.xml
+Sitemap: https://sneha-nursing-notes-hub.vercel.app/sitemap.xml

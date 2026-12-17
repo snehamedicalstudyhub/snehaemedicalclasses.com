@@ -4,7 +4,7 @@ import path from "path";
 const distDir = path.resolve(process.cwd(), "dist");
 const indexHtmlPath = path.join(distDir, "index.html");
 
-const DEFAULT_BASE_URL = "https://snehaemedicalclasses.com";
+const DEFAULT_BASE_URL = "https://sneha-nursing-notes-hub.vercel.app";
 const envSite = String(process.env.SITE_URL || "").trim();
 const envClientList = String(process.env.CLIENT_URL || "")
   .split(",")
