@@ -365,3 +365,64 @@ export function findCurriculumTerm(courseObj, termName) {
     courseObj.terms.find((t) => t.name.toLowerCase() === lower) || null
   );
 }
+
+export function getSubjectsForSelection(courseName, termName) {
+  if (!courseName || courseName === "All") {
+    const allSubjects = [
+      ...NURSING_COURSES.flatMap((c) => c.terms.flatMap((t) => t.subjects)),
+      ...COMPETITIVE_EXAM_COURSE.terms.flatMap((t) => t.subjects),
+    ];
+    return [...new Set(allSubjects)];
+  }
+  const courseDef = findAnyCourseDefinition(courseName);
+  if (!courseDef) return [];
+  if (termName && termName !== "All") {
+    const termDef = findCurriculumTerm(courseDef, termName);
+    return termDef ? [...new Set(termDef.subjects)] : [];
+  }
+  return [...new Set(courseDef.terms.flatMap((t) => t.subjects))];
+}
+
+export function searchCurriculumShortcuts(query, limit = 5) {
+  const clean = String(query || "").trim().toLowerCase();
+  if (clean.length < 2) return [];
+
+  const tokens = clean.split(/\s+/).filter(Boolean);
+  const results = [];
+
+  for (const branch of COMPETITIVE_EXAM_COURSE.terms) {
+    for (const subj of branch.subjects) {
+      const hay = `${COMPETITIVE_EXAM_COURSE.name} ${COMPETITIVE_EXAM_COURSE.examsLabel} ${branch.name} ${subj}`.toLowerCase();
+      if (tokens.every((tok) => hay.includes(tok))) {
+        results.push({
+          key: `comp-${branch.name}-${subj}`,
+          badge: `Competitive · ${branch.name}`,
+          subject: subj,
+          course: COMPETITIVE_EXAM_COURSE.name,
+          semester: "All",
+        });
+      }
+    }
+  }
+
+  for (const course of NURSING_COURSES) {
+    for (const term of course.terms) {
+      for (const subj of term.subjects) {
+        const hay = `${course.name} ${course.fullName} ${term.name} ${subj}`.toLowerCase();
+        if (tokens.every((tok) => hay.includes(tok))) {
+          results.push({
+            key: `${course.id}-${term.name}-${subj}`,
+            badge: term.isDirectSubject
+              ? course.name
+              : `${course.name} · ${term.name}`,
+            subject: subj,
+            course: course.name,
+            semester: term.isDirectSubject ? "All" : term.name,
+          });
+        }
+      }
+    }
+  }
+
+  return results.slice(0, limit);
+}

@@ -91,14 +91,53 @@ export function formatMetadataLabel(label, value) {
   const trimmed = String(value || "").trim();
   if (!trimmed) return "";
   const lowerLabel = label.toLowerCase();
-  const prefixes =
-    lowerLabel === "semester" ? ["semester", "sem"] : [lowerLabel];
+
+  if (lowerLabel === "semester") {
+    if (/^\d+$/.test(trimmed)) {
+      return `Semester: ${trimmed}`;
+    }
+    if (
+      /^(?:semester|sem|year|coursework|nursing|non[-\s]*nursing|research|all\s+semesters)(?:\s*[:\-]|\s|$)/i.test(
+        trimmed
+      )
+    ) {
+      return trimmed;
+    }
+    return trimmed;
+  }
+
   const pattern = new RegExp(
-    `^(?:${prefixes.join("|")})(?=\\s*[:\\-]|\\s|$)`,
+    `^${lowerLabel}(?=\\s*[:\\-]|\\s|$)`,
     "i"
   );
   if (pattern.test(trimmed)) {
     return trimmed;
   }
   return `${label}: ${trimmed}`;
+}
+
+export function getTermFieldLabel(courseName) {
+  const normalized = String(courseName || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[.\s]/g, "");
+  if (normalized === "bscnursing") return "All Semesters";
+  if (
+    normalized === "anm" ||
+    normalized === "gnm" ||
+    normalized === "pbbbscnursing" ||
+    normalized === "pbbscnursing" ||
+    normalized === "mscnursing"
+  ) {
+    return "All Years";
+  }
+  if (normalized === "phdnursing") return "All Modules";
+  if (
+    normalized === "competitiveexams" ||
+    normalized === "competitiveexam" ||
+    normalized === "competitiveexampdf"
+  ) {
+    return "Nursing & Non Nursing";
+  }
+  return "All Years / Semesters";
 }

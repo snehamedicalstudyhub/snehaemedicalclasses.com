@@ -21,11 +21,14 @@ import {
   NOTE_TYPES,
   formatMetadataLabel,
   getNoteTypeMeta,
+  getTermFieldLabel,
 } from "../utils/noteTypes";
 import {
   COMPETITIVE_EXAM_COURSE,
   NURSING_COURSES,
   findAnyCourseDefinition,
+  getSubjectsForSelection,
+  searchCurriculumShortcuts,
 } from "../utils/nursingCurriculum";
 import {
   clearPendingOrder,
@@ -90,6 +93,8 @@ export default function HomePage() {
   const [notes, setNotes] = useState([]);
   const [availableCourses, setAvailableCourses] = useState([]);
   const [availableSemesters, setAvailableSemesters] = useState([]);
+  const [availableSubjects, setAvailableSubjects] = useState([]);
+  const [typeCounts, setTypeCounts] = useState({});
   const [loading, setLoading] = useState(true);
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [fetchError, setFetchError] = useState("");
@@ -151,6 +156,7 @@ export default function HomePage() {
   const selectedCourse = searchParams.get("course") || "All";
   const selectedSemester = searchParams.get("semester") || "All";
   const selectedSubject = searchParams.get("subject") || "All";
+  const selectedSort = searchParams.get("sort") || "newest";
   const searchQuery = searchParams.get("q") || "";
   const [searchInput, setSearchInput] = useState(searchQuery);
 
@@ -164,7 +170,12 @@ export default function HomePage() {
         const next = new URLSearchParams(prev);
         for (const [key, val] of Object.entries(updates)) {
           const str = String(val || "").trim();
-          if (!str || str === "all" || str === "All") {
+          if (
+            !str ||
+            str === "all" ||
+            str === "All" ||
+            (key === "sort" && str === "newest")
+          ) {
             next.delete(key);
           } else {
             next.set(key, str);
@@ -189,6 +200,7 @@ export default function HomePage() {
     selectedCourse !== "All" ||
     selectedSemester !== "All" ||
     selectedSubject !== "All" ||
+    selectedSort !== "newest" ||
     Boolean(searchQuery.trim());
 
   function resetAllFilters() {
@@ -221,6 +233,15 @@ export default function HomePage() {
     ]),
   ];
 
+  const subjectDropdownOptions = [
+    ...new Set([
+      ...getSubjectsForSelection(selectedCourse, selectedSemester),
+      ...availableSubjects,
+    ]),
+  ].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+
+  const searchShortcuts = searchCurriculumShortcuts(searchInput, 5);
+
   useEffect(() => {
     fetch("/api/youtube")
       .then((r) => (r.ok ? r.json() : { videos: [] }))
@@ -242,6 +263,7 @@ export default function HomePage() {
         if (selectedCourse !== "All") params.set("course", selectedCourse);
         if (selectedSemester !== "All") params.set("semester", selectedSemester);
         if (selectedSubject !== "All") params.set("subject", selectedSubject);
+        if (selectedSort !== "newest") params.set("sort", selectedSort);
         if (searchQuery.trim()) params.set("search", searchQuery.trim());
 
         const res = await fetch(`/api/notes?${params.toString()}`, {
@@ -261,6 +283,12 @@ export default function HomePage() {
           setAvailableSemesters(
             Array.isArray(data.facets.semesters) ? data.facets.semesters : []
           );
+          setAvailableSubjects(
+            Array.isArray(data.facets.subjects) ? data.facets.subjects : []
+          );
+          if (data.facets.countsByType) {
+            setTypeCounts(data.facets.countsByType);
+          }
         }
       } catch (err) {
         if (err.name === "AbortError") return;
@@ -284,6 +312,7 @@ export default function HomePage() {
     selectedCourse,
     selectedSemester,
     selectedSubject,
+    selectedSort,
     searchQuery,
   ]);
 
@@ -646,6 +675,7 @@ export default function HomePage() {
 
             {NOTE_TYPES.map((t) => {
               const active = selectedNoteType === t.value;
+              const count = Number(typeCounts[t.value] || 0);
               return (
                 <button
                   key={t.value}
@@ -662,8 +692,15 @@ export default function HomePage() {
                   <div
                     className={`absolute top-0 left-0 right-0 h-1 ${t.accentBar}`}
                   />
-                  <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider opacity-80 mt-0.5 truncate">
-                    {t.defaultIcon} {t.shortLabel}
+                  <div className="flex items-center justify-between gap-1 mt-0.5">
+                    <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider opacity-80 truncate">
+                      {t.defaultIcon} {t.shortLabel}
+                    </span>
+                    {count > 0 && (
+                      <span className="text-[9px] font-extrabold bg-[#eef5fb] text-navy px-1.5 py-0.5 rounded-full shrink-0">
+                        {count}
+                      </span>
+                    )}
                   </div>
                   <div className="text-[11.5px] sm:text-[13px] font-bold mt-0.5 leading-tight truncate">
                     {t.label}
@@ -678,23 +715,72 @@ export default function HomePage() {
             })}
           </div>
 
-          {/* Search Bar & Dynamic Course / Semester Filters */}
+          {/* Redesigned Unified Search & 4-Way Filter Hub */}
           <div className="bg-white border-2 border-[#c9e1f6] rounded-2xl p-3 sm:p-4 mb-5 shadow-[0_6px_18px_#173d5b0d]">
-            <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-medblue mb-2">
-              Search &amp; Filter All Notes
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-medblue">
+                Smart Search &amp; Filter All Notes
+              </span>
+              <span className="text-[10.5px] text-medmuted font-semibold">
+                Try &ldquo;OBG&rdquo;, &ldquo;NORCET&rdquo;, &ldquo;MSN&rdquo;, &ldquo;Sem 3&rdquo;, &ldquo;Maths&rdquo;
+              </span>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-[1.5fr_.75fr_.75fr] gap-2 sm:gap-3">
-              <div className="relative col-span-2 md:col-span-1">
-                <Search className="w-4 h-4 text-medmuted absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="search"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Search type, course, semester, subject, unit or topic..."
-                  className="w-full pl-10 pr-3 py-2 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[13px] focus:outline-none focus:border-medblue"
-                />
-              </div>
 
+            {/* Smart Search Input with Quick-Clear */}
+            <div className="relative mb-2.5">
+              <Search className="w-4 h-4 text-medmuted absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Search any course, exam (NORCET/RML), subject, unit, or topic..."
+                className="w-full pl-10 pr-9 py-2.5 border border-[#d5e3ef] bg-[#fbfdff] rounded-xl text-[13.5px] focus:outline-none focus:border-medblue"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput("");
+                    updateFilterParams({ q: "" }, { replace: true });
+                  }}
+                  aria-label="Clear search query"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-medmuted hover:bg-[#eaf4fb] hover:text-navy cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Live Instant Curriculum Shortcuts while typing */}
+            {searchShortcuts.length > 0 && (
+              <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-medmuted mr-0.5">
+                  Quick Jump:
+                </span>
+                {searchShortcuts.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => {
+                      setSearchInput("");
+                      updateFilterParams({
+                        course: item.course,
+                        semester: item.semester,
+                        subject: item.subject,
+                        q: "",
+                      });
+                    }}
+                    className="inline-flex items-center gap-1 bg-[#eef7ff] hover:bg-[#dceeff] text-navy border border-[#c7e0f7] px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition-colors"
+                  >
+                    <span className="text-medblue">{item.badge}:</span>
+                    <span>{item.subject}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* 4-Way Cascading Dropdowns: Course -> Year/Sem/Category -> Subject -> Sort */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
               <select
                 value={selectedCourse}
                 onChange={(e) =>
@@ -704,10 +790,10 @@ export default function HomePage() {
                     subject: "All",
                   })
                 }
-                aria-label="Filter by course"
+                aria-label="Filter by course or exam"
                 className="w-full px-2.5 sm:px-3 py-2 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[12px] sm:text-[13px] font-bold text-navy focus:outline-none focus:border-medblue"
               >
-                <option value="All">All Courses</option>
+                <option value="All">All Courses &amp; Exams</option>
                 {courseDropdownOptions.map((c) => (
                   <option key={c} value={c}>
                     {c}
@@ -723,25 +809,101 @@ export default function HomePage() {
                     subject: "All",
                   })
                 }
-                aria-label="Filter by semester"
+                aria-label="Filter by year, semester, or exam category"
                 className="w-full px-2.5 sm:px-3 py-2 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[12px] sm:text-[13px] font-bold text-navy focus:outline-none focus:border-medblue"
               >
-                <option value="All">All Semesters</option>
+                <option value="All">{getTermFieldLabel(selectedCourse)}</option>
                 {semesterDropdownOptions.map((sem) => (
                   <option key={sem} value={sem}>
                     {formatMetadataLabel("Semester", sem)}
                   </option>
                 ))}
               </select>
+
+              <select
+                value={selectedSubject}
+                onChange={(e) =>
+                  updateFilterParams({
+                    subject: e.target.value,
+                  })
+                }
+                aria-label="Filter by subject"
+                className="w-full px-2.5 sm:px-3 py-2 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[12px] sm:text-[13px] font-bold text-navy focus:outline-none focus:border-medblue"
+              >
+                <option value="All">All Subjects</option>
+                {subjectDropdownOptions.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={selectedSort}
+                onChange={(e) =>
+                  updateFilterParams({
+                    sort: e.target.value,
+                  })
+                }
+                aria-label="Sort notes"
+                className="w-full px-2.5 sm:px-3 py-2 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[12px] sm:text-[13px] font-bold text-navy focus:outline-none focus:border-medblue"
+              >
+                <option value="newest">Sort: Newest First</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+              </select>
             </div>
 
+            {/* Active Filter Chips & Result Summary */}
             <div className="flex flex-wrap items-center justify-between gap-2.5 mt-3 pt-2.5 border-t border-[#edf4fa] text-[12px] font-bold text-medmuted">
-              <div className="flex flex-wrap items-center gap-2">
-                <span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-navy">
                   {loading
                     ? "Loading..."
                     : `${notes.length} ${notes.length === 1 ? "note" : "notes"} found`}
                 </span>
+
+                {selectedNoteType !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => updateFilterParams({ type: "all" })}
+                    className="inline-flex items-center gap-1 bg-[#f5f3ff] text-[#6d28d9] border border-[#ddd6fe] px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer hover:brightness-95"
+                  >
+                    Type: {getNoteTypeMeta(selectedNoteType).label}
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+
+                {selectedCourse !== "All" && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateFilterParams({
+                        course: "All",
+                        semester: "All",
+                        subject: "All",
+                      })
+                    }
+                    className="inline-flex items-center gap-1 bg-[#eef7ff] text-navy border border-[#c7e0f7] px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer hover:bg-[#dceeff]"
+                  >
+                    {selectedCourse}
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+
+                {selectedSemester !== "All" && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateFilterParams({ semester: "All", subject: "All" })
+                    }
+                    className="inline-flex items-center gap-1 bg-[#fff5f8] text-medpink border border-[#fbd9e5] px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer hover:brightness-95"
+                  >
+                    {formatMetadataLabel("Semester", selectedSemester)}
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+
                 {selectedSubject !== "All" && (
                   <button
                     type="button"
@@ -752,14 +914,29 @@ export default function HomePage() {
                     <X className="w-3 h-3" />
                   </button>
                 )}
+
+                {searchQuery.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchInput("");
+                      updateFilterParams({ q: "" });
+                    }}
+                    className="inline-flex items-center gap-1 bg-[#fff8e1] text-[#8a5b00] border border-[#f5d46b] px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer hover:brightness-95"
+                  >
+                    Search: &ldquo;{searchQuery.trim()}&rdquo;
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
               </div>
+
               {hasActiveFilter && (
                 <button
                   type="button"
                   onClick={resetAllFilters}
-                  className="text-medpink hover:underline cursor-pointer"
+                  className="text-medpink hover:underline cursor-pointer shrink-0"
                 >
-                  Clear Filters
+                  Clear All
                 </button>
               )}
             </div>
@@ -795,18 +972,44 @@ export default function HomePage() {
               ) : (
                 <>
                   <p className="text-navy font-bold text-[16px] mb-1">
-                    No nursing notes matched your filter.
+                    No nursing notes matched your current filter.
                   </p>
                   <p className="text-medmuted text-[13px] mb-4">
-                    Try clearing your search or selecting &ldquo;All Notes&rdquo;.
+                    {searchQuery.trim() &&
+                    (selectedCourse !== "All" ||
+                      selectedNoteType !== "all" ||
+                      selectedSubject !== "All")
+                      ? `You searched "${searchQuery.trim()}" while another Course/Type filter is active.`
+                      : "Try clearing your filters or selecting another course/subject above."}
                   </p>
-                  <button
-                    type="button"
-                    onClick={resetAllFilters}
-                    className="bg-navy text-white font-bold text-[12px] px-4 py-2.5 rounded-lg cursor-pointer"
-                  >
-                    Reset All Filters
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    {searchQuery.trim() &&
+                      (selectedCourse !== "All" ||
+                        selectedNoteType !== "all" ||
+                        selectedSubject !== "All") && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateFilterParams({
+                              type: "all",
+                              course: "All",
+                              semester: "All",
+                              subject: "All",
+                            })
+                          }
+                          className="bg-medblue hover:bg-[#056399] text-white font-bold text-[12px] px-4 py-2.5 rounded-lg cursor-pointer"
+                        >
+                          Search &ldquo;{searchQuery.trim()}&rdquo; Across All Courses
+                        </button>
+                      )}
+                    <button
+                      type="button"
+                      onClick={resetAllFilters}
+                      className="bg-navy text-white font-bold text-[12px] px-4 py-2.5 rounded-lg cursor-pointer"
+                    >
+                      Reset All Filters
+                    </button>
+                  </div>
                 </>
               )}
             </div>
