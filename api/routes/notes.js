@@ -39,6 +39,13 @@ function buildCourseRegex(courseInput) {
   if (lower === "phdnursing") {
     return /^ph\.?\s*d\.?\s*nursing(?:\s*·|$)/i;
   }
+  if (
+    lower === "competitiveexams" ||
+    lower === "competitiveexam" ||
+    lower === "competitiveexampdf"
+  ) {
+    return /^(?:competitive\s*exams?(?:\s*pdf)?|norcet|upums|rml|dsssb|rrb|kgmu|sgpgi|gmch|esic|cho|army\s*nursing)(?:\s*(?:·|[/,&-])|$)/i;
+  }
   return new RegExp(`^${escapeRegex(clean)}(?:\\s*·|$)`, "i");
 }
 

@@ -26,8 +26,9 @@ import {
   getNoteTypeMeta,
 } from "../utils/noteTypes";
 import {
+  COMPETITIVE_EXAM_COURSE,
   NURSING_COURSES,
-  findCurriculumCourse,
+  findAnyCourseDefinition,
   findCurriculumTerm,
 } from "../utils/nursingCurriculum";
 import { parseJsonSafe } from "../utils/storage";
@@ -250,7 +251,7 @@ export default function AdminPage() {
   }
 
   function handleEditClick(note) {
-    const matchedCourse = findCurriculumCourse(note.courseName);
+    const matchedCourse = findAnyCourseDefinition(note.courseName);
     const matchedTerm = findCurriculumTerm(matchedCourse, note.semesterName);
     const knownSubjects = matchedTerm
       ? [...matchedTerm.subjects, "All Subjects"]
@@ -452,7 +453,7 @@ export default function AdminPage() {
       : notes.filter((n) => (n.noteType || "subject") === notesTypeFilter);
 
   const selectedCurriculumCourse = !customFields.course
-    ? findCurriculumCourse(form.courseName)
+    ? findAnyCourseDefinition(form.courseName)
     : null;
   const selectedCurriculumTerm =
     selectedCurriculumCourse && !customFields.semester
@@ -894,8 +895,12 @@ export default function AdminPage() {
                                 {c.name} ({c.fullName})
                               </option>
                             ))}
+                            <option value={COMPETITIVE_EXAM_COURSE.name}>
+                              {COMPETITIVE_EXAM_COURSE.name} (
+                              {COMPETITIVE_EXAM_COURSE.examsLabel})
+                            </option>
                             <option value="__custom__">
-                              Other / Custom Exam (NORCET, UP CNET...)
+                              Other / Custom Exam
                             </option>
                           </select>
                           {customFields.course && (

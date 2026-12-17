@@ -15,13 +15,18 @@ import CheckoutModal from "../components/CheckoutModal";
 import NoteDetailsModal from "../components/NoteDetailsModal";
 import SamplePreviewModal from "../components/SamplePreviewModal";
 import CourseBrowser from "../components/CourseBrowser";
+import ExamBrowser from "../components/ExamBrowser";
 import HeroBanner from "../components/HeroBanner";
 import {
   NOTE_TYPES,
   formatMetadataLabel,
   getNoteTypeMeta,
 } from "../utils/noteTypes";
-import { NURSING_COURSES, findCurriculumCourse } from "../utils/nursingCurriculum";
+import {
+  COMPETITIVE_EXAM_COURSE,
+  NURSING_COURSES,
+  findAnyCourseDefinition,
+} from "../utils/nursingCurriculum";
 import {
   clearPendingOrder,
   getPendingOrder,
@@ -201,11 +206,12 @@ export default function HomePage() {
   const courseDropdownOptions = [
     ...new Set([
       ...NURSING_COURSES.map((c) => c.name),
+      COMPETITIVE_EXAM_COURSE.name,
       ...availableCourses,
     ]),
   ];
 
-  const activeCurriculumCourse = findCurriculumCourse(selectedCourse);
+  const activeCurriculumCourse = findAnyCourseDefinition(selectedCourse);
   const semesterDropdownOptions = [
     ...new Set([
       ...(activeCurriculumCourse
@@ -428,6 +434,69 @@ export default function HomePage() {
               }
             }}
             onResetCourseFlow={() =>
+              updateFilterParams({
+                course: "All",
+                semester: "All",
+                subject: "All",
+              })
+            }
+          />
+        </div>
+      </section>
+
+      {/* COMPETITIVE EXAMS PDF FINDER (NORCET, UPUMS, RML, DSSSB, RRB, KGMU, SGPGI, GMCH & Others) */}
+      <section
+        id="competitive-exams"
+        className="py-10 md:py-12 bg-gradient-to-br from-[#dffaf5] via-[#ecfdf9] to-[#e4f5ff] border-b border-[#9ee6d9]"
+      >
+        <div className="wrap">
+          <div className="text-center mx-auto mb-6 max-w-[740px]">
+            <span className="inline-block bg-[#0f766e] text-[#ffd75e] text-[10px] tracking-[1.8px] font-bold uppercase px-3 py-1 rounded-full">
+              COMPETITIVE EXAMS PDF STORE
+            </span>
+            <h2 className="text-[27px] sm:text-[34px] font-extrabold text-navy mt-2.5 mb-2 leading-tight">
+              Competitive Exams <span className="text-medpink">Course PDFs</span>
+            </h2>
+            <p className="text-[#285e59] text-[13.5px] sm:text-[14.5px] leading-[1.6]">
+              Dedicated preparation PDFs for{" "}
+              <b>NORCET, UPUMS, RML, DSSSB, RRB, KGMU, SGPGI, GMCH &amp; Others</b>{" "}
+              — choose <b>Nursing</b> or <b>Non Nursing</b> subjects below.
+            </p>
+          </div>
+
+          <ExamBrowser
+            selectedCourse={selectedCourse}
+            selectedSemester={selectedSemester}
+            selectedSubject={selectedSubject}
+            onSelectExamCourse={(examCourseName) =>
+              updateFilterParams({
+                course: examCourseName,
+                semester: "All",
+                subject: "All",
+              })
+            }
+            onSelectBranch={(branchName, opts = {}) => {
+              updateFilterParams({
+                course: COMPETITIVE_EXAM_COURSE.name,
+                semester: branchName,
+                subject: "All",
+              });
+              if (opts.scrollToResults) {
+                scrollToNotesResults();
+              }
+            }}
+            onSelectSubject={(subjectName, opts = {}) => {
+              updateFilterParams({
+                course: COMPETITIVE_EXAM_COURSE.name,
+                semester: "All",
+                subject: subjectName,
+                q: "",
+              });
+              if (opts.scrollToResults) {
+                scrollToNotesResults();
+              }
+            }}
+            onResetExamFlow={() =>
               updateFilterParams({
                 course: "All",
                 semester: "All",
@@ -913,7 +982,11 @@ export default function HomePage() {
             {courseDropdownOptions.map((course) => (
               <a
                 key={course}
-                href="#course-finder"
+                href={
+                  course === COMPETITIVE_EXAM_COURSE.name
+                    ? "#competitive-exams"
+                    : "#course-finder"
+                }
                 onClick={() =>
                   updateFilterParams({
                     course,

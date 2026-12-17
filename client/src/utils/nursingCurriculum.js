@@ -291,6 +291,46 @@ export const NURSING_COURSES = [
   },
 ];
 
+export const COMPETITIVE_EXAM_COURSE = {
+  id: "competitive-exams",
+  name: "Competitive Exams",
+  displayTitle: "Competitive Exam PDF",
+  examsLabel: "NORCET, UPUMS, RML, DSSSB, RRB, KGMU, SGPGI, GMCH & Others",
+  structureBadge: "Nursing & Non-Nursing · Exam PDFs",
+  accentBar: "bg-[#0f766e]",
+  borderClass: "border-[#5eead4]",
+  badgeClass: "bg-[#ccfbf1] text-[#0f766e] border-[#99f6e4]",
+  cardBg: "bg-[#f0fdfa] hover:bg-[#e1faf5]",
+  terms: [
+    {
+      name: "Nursing",
+      subtitle: "15 Nursing Subjects · Clinical, OBG, CHN, MSN, Fundamental & more",
+      subjects: [
+        "Medical Surgical Nursing",
+        "Child Health Nursing",
+        "Mental Health Nursing",
+        "Obstetrics & Gynecology (OBG)",
+        "Community Health Nursing",
+        "Fundamental of Nursing",
+        "Anatomy & Physiology",
+        "Microbiology & Infection Control",
+        "Nutrition",
+        "Nursing Management",
+        "Nursing Education",
+        "Psychology",
+        "Pharmacology",
+        "Nursing Research & Statistics",
+        "Forensic Nursing",
+      ],
+    },
+    {
+      name: "Non Nursing",
+      subtitle: "4 Non-Nursing Subjects · English, Maths, Reasoning, GK",
+      subjects: ["English", "Maths", "Reasoning", "GK"],
+    },
+  ],
+};
+
 export function findCurriculumCourse(courseName) {
   if (!courseName || courseName === "All") return null;
   const normalized = String(courseName).trim().toLowerCase().replace(/[.\s]/g, "");
@@ -298,6 +338,23 @@ export function findCurriculumCourse(courseName) {
     NURSING_COURSES.find(
       (c) => c.name.toLowerCase().replace(/[.\s]/g, "") === normalized
     ) || null
+  );
+}
+
+export function isCompetitiveExamCourse(courseName) {
+  if (!courseName || courseName === "All") return false;
+  const normalized = String(courseName).trim().toLowerCase().replace(/[.\s]/g, "");
+  return (
+    normalized === "competitiveexams" ||
+    normalized === "competitiveexam" ||
+    normalized === "competitiveexampdf"
+  );
+}
+
+export function findAnyCourseDefinition(courseName) {
+  return (
+    findCurriculumCourse(courseName) ||
+    (isCompetitiveExamCourse(courseName) ? COMPETITIVE_EXAM_COURSE : null)
   );
 }
 
