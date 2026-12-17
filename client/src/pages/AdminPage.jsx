@@ -132,9 +132,14 @@ export default function AdminPage() {
 
   const [activeTab, setActiveTab] = useState("notes"); // "notes" | "orders"
   const [orders, setOrders] = useState([]);
+  const [pendingFailedOrders, setPendingFailedOrders] = useState([]);
+  const [pendingFailedFilter, setPendingFailedFilter] = useState("ALL"); // "ALL" | "PENDING" | "FAILED"
+  const [pendingFailedSearch, setPendingFailedSearch] = useState("");
   const [orderSummary, setOrderSummary] = useState({
     totalPaidOrders: 0,
     totalRevenueInr: 0,
+    totalPendingOrders: 0,
+    totalFailedOrders: 0,
   });
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersError, setOrdersError] = useState("");
@@ -186,7 +191,7 @@ export default function AdminPage() {
     setOrdersLoading(true);
     setOrdersError("");
     try {
-      const res = await fetch("/api/admin/orders?status=PAID", {
+      const res = await fetch("/api/admin/orders", {
         headers: { "x-admin-key": keyToUse },
       });
       const data = await parseJsonSafe(res);
@@ -194,8 +199,16 @@ export default function AdminPage() {
         throw new Error(data.error || "Could not load student orders.");
       }
       setOrders(Array.isArray(data.orders) ? data.orders : []);
+      setPendingFailedOrders(
+        Array.isArray(data.pendingFailedOrders) ? data.pendingFailedOrders : []
+      );
       setOrderSummary(
-        data.summary || { totalPaidOrders: 0, totalRevenueInr: 0 }
+        data.summary || {
+          totalPaidOrders: 0,
+          totalRevenueInr: 0,
+          totalPendingOrders: 0,
+          totalFailedOrders: 0,
+        }
       );
     } catch (err) {
       setOrdersError(err.message);
@@ -226,7 +239,13 @@ export default function AdminPage() {
     setAuthenticated(false);
     setNotes([]);
     setOrders([]);
-    setOrderSummary({ totalPaidOrders: 0, totalRevenueInr: 0 });
+    setPendingFailedOrders([]);
+    setOrderSummary({
+      totalPaidOrders: 0,
+      totalRevenueInr: 0,
+      totalPendingOrders: 0,
+      totalFailedOrders: 0,
+    });
     setActiveTab("notes");
     resetForm();
   }
@@ -756,6 +775,183 @@ export default function AdminPage() {
                                 </div>
                               </div>
                             ))}
+                          </div>
+                        );
+                      })()
+                    )}
+                  </div>
+
+                  {/* Separate Section: Pending & Failed Checkout Attempts (Excluded from Revenue & Paid Orders) */}
+                  <div className="bg-white border border-[#e0eaf2] rounded-[15px] p-6 md:p-8 shadow-[0_7px_22px_#173d5b0b]">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                      <div>
+                        <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#9a5b00] bg-[#fff8e1] border border-[#f5d46b] px-2.5 py-0.5 rounded-full mb-1.5">
+                          NOT COUNTED IN REVENUE OR PAID ORDERS
+                        </span>
+                        <h2 className="text-[20px] font-bold text-navy">
+                          Pending &amp; Failed Checkout Attempts (
+                          {orderSummary.totalPendingOrders +
+                            orderSummary.totalFailedOrders}
+                          )
+                        </h2>
+                        <p className="text-[12px] text-medmuted">
+                          Students who started payment and closed checkout
+                          (Pending) or whose UPI/card declined (Failed). Zero
+                          effect on Total Revenue or Paid Orders above.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5 shrink-0">
+                        {[
+                          {
+                            id: "ALL",
+                            label: `All (${orderSummary.totalPendingOrders + orderSummary.totalFailedOrders})`,
+                          },
+                          {
+                            id: "PENDING",
+                            label: `Pending (${orderSummary.totalPendingOrders})`,
+                          },
+                          {
+                            id: "FAILED",
+                            label: `Failed (${orderSummary.totalFailedOrders})`,
+                          },
+                        ].map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setPendingFailedFilter(opt.id)}
+                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold border cursor-pointer ${
+                              pendingFailedFilter === opt.id
+                                ? "bg-navy text-white border-navy"
+                                : "bg-white text-navy border-[#d5e3ef]"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="relative mb-5">
+                      <Search className="w-4 h-4 text-medmuted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="search"
+                        value={pendingFailedSearch}
+                        onChange={(e) => setPendingFailedSearch(e.target.value)}
+                        placeholder="Search pending/failed by name, email, phone, Order ID, or note title..."
+                        className="w-full pl-10 pr-4 py-2.5 border border-[#d5e3ef] rounded-lg text-[13px] focus:outline-none focus:border-medblue"
+                      />
+                    </div>
+
+                    {ordersLoading ? (
+                      <div className="py-8 text-center text-medmuted text-[13px]">
+                        Loading pending &amp; failed attempts...
+                      </div>
+                    ) : (
+                      (() => {
+                        const q = pendingFailedSearch.trim().toLowerCase();
+                        const filteredAttempts = pendingFailedOrders.filter(
+                          (o) => {
+                            if (
+                              pendingFailedFilter !== "ALL" &&
+                              o.status !== pendingFailedFilter
+                            ) {
+                              return false;
+                            }
+                            if (!q) return true;
+                            return (
+                              (o.orderNumber || "").toLowerCase().includes(q) ||
+                              (o.buyerName || "").toLowerCase().includes(q) ||
+                              (o.buyerEmail || "").toLowerCase().includes(q) ||
+                              (o.buyerPhone || "").toLowerCase().includes(q) ||
+                              (o.noteTitle || "").toLowerCase().includes(q)
+                            );
+                          }
+                        );
+
+                        if (filteredAttempts.length === 0) {
+                          return (
+                            <div className="py-8 text-center text-medmuted text-[13px]">
+                              {pendingFailedOrders.length === 0
+                                ? "No pending or failed checkout attempts recorded."
+                                : "No pending/failed attempts matched your filter."}
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div className="space-y-3">
+                            {filteredAttempts.map((order) => {
+                              const isFailed = order.status === "FAILED";
+                              return (
+                                <div
+                                  key={order._id}
+                                  className={`border rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
+                                    isFailed
+                                      ? "border-[#f6cbd6] bg-[#fff9fa]"
+                                      : "border-[#f5dfa0] bg-[#fffdf4]"
+                                  }`}
+                                >
+                                  <div className="space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="bg-navy text-white text-[11px] font-bold px-2.5 py-0.5 rounded">
+                                        {order.orderNumber}
+                                      </span>
+                                      <span className="font-bold text-navy text-[15px]">
+                                        {order.buyerName}
+                                      </span>
+                                      <span
+                                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                                          isFailed
+                                            ? "bg-[#ffe5ec] text-[#9e1c40]"
+                                            : "bg-[#fef3c7] text-[#92400e]"
+                                        }`}
+                                      >
+                                        {order.status} · Attempt ₹{order.amountInr}
+                                      </span>
+                                    </div>
+
+                                    <div className="text-[13px] font-bold text-[#244d70]">
+                                      Note: {order.noteTitle}
+                                    </div>
+
+                                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-medmuted pt-0.5">
+                                      <span className="inline-flex items-center gap-1">
+                                        <Mail className="w-3.5 h-3.5 text-medblue" />
+                                        {order.buyerEmail}
+                                      </span>
+                                      <span className="inline-flex items-center gap-1">
+                                        <Phone className="w-3.5 h-3.5 text-medgreen" />
+                                        {order.buyerPhone}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  <div className="text-[11px] text-medmuted lg:text-right space-y-0.5 shrink-0">
+                                    <div>
+                                      {new Date(order.createdAt).toLocaleString(
+                                        "en-IN",
+                                        {
+                                          timeZone: "Asia/Kolkata",
+                                          dateStyle: "medium",
+                                          timeStyle: "short",
+                                        }
+                                      )}
+                                    </div>
+                                    {order.razorpayOrderId && (
+                                      <div className="text-[10px]">
+                                        RZP Order: {order.razorpayOrderId}
+                                      </div>
+                                    )}
+                                    {order.razorpayPaymentId && (
+                                      <div className="text-[10px]">
+                                        Pay ID: {order.razorpayPaymentId}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
                         );
                       })()

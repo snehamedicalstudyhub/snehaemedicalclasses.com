@@ -471,56 +471,78 @@ router.delete("/notes/:id", async (req, res, next) => {
   }
 });
 
+function formatAdminOrder(o) {
+  return {
+    _id: o._id,
+    orderNumber: o.orderNumber,
+    buyerName: o.buyerName,
+    buyerEmail: o.buyerEmail,
+    buyerPhone: o.buyerPhone,
+    amountInr: o.amountInr,
+    status: o.status,
+    razorpayOrderId: o.razorpayOrderId || "",
+    razorpayPaymentId: o.razorpayPaymentId || "",
+    downloadCount: o.downloadCount || 0,
+    maxDownloads: o.maxDownloads || 3,
+    invoiceSentAt: o.invoiceSentAt || null,
+    createdAt: o.createdAt,
+    noteTitle: o.noteId?.title || "Deleted / Archived Note",
+    noteSubject: o.noteId?.subject || "",
+    noteType: o.noteId?.noteType || "",
+  };
+}
+
 /**
  * GET /api/admin/orders
- * List student orders (default PAID, or ?status=ALL) with revenue summary for Admin dashboard.
+ * Returns PAID orders + revenue summary strictly from PAID orders,
+ * plus a separate pendingFailedOrders list for Pending and Failed checkouts.
  */
-router.get("/orders", async (req, res, next) => {
+router.get("/orders", async (_req, res, next) => {
   try {
-    const statusParam = String(req.query.status || "PAID").toUpperCase();
-    const filter = statusParam === "ALL" ? {} : { status: "PAID" };
+    const [paidStats, statusCounts, paidOrders, pendingFailedOrders] = await Promise.all([
+      Order.aggregate([
+        { $match: { status: "PAID" } },
+        {
+          $group: {
+            _id: null,
+            totalPaidOrders: { $sum: 1 },
+            totalRevenueInr: { $sum: "$amountInr" },
+          },
+        },
+      ]),
+      Order.aggregate([
+        { $match: { status: { $in: ["PENDING", "FAILED"] } } },
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ]),
+      Order.find({ status: "PAID" })
+        .select("-razorpaySignature -__v")
+        .populate("noteId", "title subject semesterOrExam noteType")
+        .sort({ createdAt: -1 })
+        .limit(250)
+        .lean(),
+      Order.find({ status: { $in: ["PENDING", "FAILED"] } })
+        .select("-razorpaySignature -__v")
+        .populate("noteId", "title subject semesterOrExam noteType")
+        .sort({ createdAt: -1 })
+        .limit(200)
+        .lean(),
+    ]);
 
-    const orders = await Order.find(filter)
-      .select("-razorpaySignature -razorpayOrderId -__v")
-      .populate("noteId", "title subject semesterOrExam noteType")
-      .sort({ createdAt: -1 })
-      .limit(250)
-      .lean();
-
-    const paidOrders =
-      statusParam === "ALL"
-        ? orders.filter((o) => o.status === "PAID")
-        : orders;
-
-    const totalPaidOrders = paidOrders.length;
-    const totalRevenueInr = paidOrders.reduce(
-      (sum, o) => sum + Number(o.amountInr || 0),
-      0
-    );
-
-    const formatted = orders.map((o) => ({
-      _id: o._id,
-      orderNumber: o.orderNumber,
-      buyerName: o.buyerName,
-      buyerEmail: o.buyerEmail,
-      buyerPhone: o.buyerPhone,
-      amountInr: o.amountInr,
-      status: o.status,
-      razorpayPaymentId: o.razorpayPaymentId || "",
-      downloadCount: o.downloadCount || 0,
-      maxDownloads: o.maxDownloads || 3,
-      invoiceSentAt: o.invoiceSentAt || null,
-      createdAt: o.createdAt,
-      noteTitle: o.noteId?.title || "Deleted / Archived Note",
-      noteSubject: o.noteId?.subject || "",
-      noteType: o.noteId?.noteType || "",
-    }));
+    const totalPaidOrders = paidStats[0]?.totalPaidOrders || 0;
+    const totalRevenueInr = paidStats[0]?.totalRevenueInr || 0;
+    const totalPendingOrders =
+      statusCounts.find((s) => s._id === "PENDING")?.count || 0;
+    const totalFailedOrders =
+      statusCounts.find((s) => s._id === "FAILED")?.count || 0;
 
     return res.json({
-      orders: formatted,
+      orders: paidOrders.map(formatAdminOrder),
+      pendingFailedOrders: pendingFailedOrders.map(formatAdminOrder),
       summary: {
         totalPaidOrders,
         totalRevenueInr,
+        totalPendingOrders,
+        totalFailedOrders,
       },
     });
   } catch (err) {
