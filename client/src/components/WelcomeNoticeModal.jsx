@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, ExternalLink, Play, Sparkles, X } from "lucide-react";
+import { ExternalLink, Play, X } from "lucide-react";
 import { TUTORIAL_YOUTUBE_URL } from "../utils/socialLinks";
 
 const NOTICE_DISMISSED_KEY = "sneha_tutorial_notice_dismissed_v1";
@@ -37,7 +37,7 @@ export default function WelcomeNoticeModal({ suppress = false }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#071c33]/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-50 bg-[#071c33]/45 backdrop-blur-[2px] flex items-center justify-center p-5 sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleDismiss();
       }}
@@ -46,92 +46,59 @@ export default function WelcomeNoticeModal({ suppress = false }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="welcome-notice-title"
-        className="bg-white rounded-2xl max-w-[540px] w-full shadow-[0_24px_65px_#04152877] border-2 border-[#c6dff5] overflow-hidden relative animate-[fadeIn_0.2s_ease-out]"
+        className="bg-white rounded-2xl max-w-[360px] w-full shadow-[0_20px_50px_#04152855] border-2 border-[#b7daf7] overflow-hidden relative"
       >
-        {/* Prominent Top Header with Big Visible Cross Button */}
-        <div className="bg-gradient-to-r from-[#092f61] via-[#0e5a8a] to-[#d92638] text-white px-5 sm:px-6 py-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 grid place-items-center shrink-0">
-              <Play className="w-4 h-4 fill-white text-white" />
-            </span>
-            <div className="min-w-0">
-              <span className="inline-flex items-center gap-1 text-[10px] tracking-[1.8px] uppercase font-extrabold text-[#ffd75e]">
-                <Sparkles className="w-3 h-3" />
-                IMPORTANT NOTICE · WEBSITE GUIDE
-              </span>
-              <div className="text-[14px] sm:text-[15px] font-bold truncate">
-                Sneha e-Medical Classes – Nursing Notes Hub
-              </div>
-            </div>
-          </div>
+        {/* Compact Notice Bar with Big Cross Button */}
+        <div className="bg-gradient-to-r from-[#092f61] to-[#d92638] text-white px-4 py-2.5 flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] tracking-[1.4px] uppercase font-extrabold text-[#ffd75e]">
+            <Play className="w-3.5 h-3.5 fill-[#ffd75e] text-[#ffd75e]" />
+            QUICK WEBSITE NOTICE
+          </span>
 
           <button
             type="button"
             onClick={handleDismiss}
             aria-label="Close notice popup"
             title="Close popup"
-            className="w-9 h-9 rounded-full bg-white text-navy hover:bg-[#ffe5ea] hover:text-[#b91c1c] flex items-center justify-center shadow-md cursor-pointer transition-colors shrink-0 border-2 border-white"
+            className="w-7 h-7 rounded-full bg-white text-navy hover:bg-[#ffe5ea] hover:text-[#b91c1c] flex items-center justify-center shadow-sm cursor-pointer transition-colors shrink-0"
           >
-            <X className="w-5 h-5 stroke-[2.75]" />
+            <X className="w-4 h-4 stroke-[2.75]" />
           </button>
         </div>
 
-        {/* Notice Body */}
-        <div className="p-5 sm:p-7">
-          <div className="inline-block bg-[#fff1f2] text-[#d92638] border border-[#fecdd3] text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full mb-3">
-            New Website Tutorial
-          </div>
-
+        {/* Compact Message */}
+        <div className="p-4 sm:p-5 text-center">
           <h2
             id="welcome-notice-title"
-            className="text-[22px] sm:text-[26px] font-extrabold text-navy leading-tight mb-2.5"
+            className="text-[17px] sm:text-[18px] font-extrabold text-navy leading-snug mb-1.5"
           >
-            New to Our Website? Watch the Full Tutorial Video!
+            New to Our Website? Watch Tutorial!
           </h2>
 
-          <p className="text-[13.5px] sm:text-[14.5px] text-[#32516e] leading-relaxed mb-4">
-            If you are visiting for the first time or facing <b>any problem</b>{" "}
-            searching notes, viewing free samples, paying via UPI, or
-            downloading your PDFs, watch our complete step-by-step tutorial
-            video linked on YouTube.
+          <p className="text-[12.5px] text-[#32516e] leading-relaxed mb-4">
+            Facing any problem searching, previewing, or downloading notes?
+            Watch the full website tutorial on YouTube.
           </p>
 
-          <div className="bg-[#f4f9fe] border border-[#d6e7f7] rounded-xl p-3.5 mb-5 space-y-2 text-[12.5px] font-bold text-navy">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#16a34a] shrink-0" />
-              <span>How to find ANM, GNM, B.Sc., M.Sc., Ph.D. &amp; NORCET notes</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#16a34a] shrink-0" />
-              <span>How to preview free 2-page samples before buying</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#16a34a] shrink-0" />
-              <span>How to pay safely via UPI &amp; download instantly</span>
-            </div>
-          </div>
+          <a
+            href={TUTORIAL_YOUTUBE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={handleDismiss}
+            className="w-full bg-[#f12c40] hover:bg-[#d61e31] text-white font-bold text-[13px] py-2.5 px-4 rounded-xl shadow-[0_4px_12px_rgba(241,44,64,0.28)] flex items-center justify-center gap-2 transition-colors mb-2"
+          >
+            <Play className="w-3.5 h-3.5 fill-white" />
+            Watch Tutorial on YouTube
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
 
-          <div className="space-y-2.5">
-            <a
-              href={TUTORIAL_YOUTUBE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={handleDismiss}
-              className="w-full bg-[#f12c40] hover:bg-[#d61e31] text-white font-extrabold text-[14.5px] py-3.5 px-5 rounded-xl shadow-[0_6px_16px_rgba(241,44,64,0.3)] flex items-center justify-center gap-2.5 transition-all"
-            >
-              <Play className="w-4 h-4 fill-white" />
-              Watch Full Tutorial on YouTube
-              <ExternalLink className="w-4 h-4" />
-            </a>
-
-            <button
-              type="button"
-              onClick={handleDismiss}
-              className="w-full border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[13px] py-2.5 px-4 rounded-xl cursor-pointer transition-colors"
-            >
-              Close &amp; Continue to Website →
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleDismiss}
+            className="w-full text-[12px] font-bold text-medmuted hover:text-navy py-1.5 cursor-pointer transition-colors"
+          >
+            Close Notice (✕)
+          </button>
         </div>
       </div>
     </div>
