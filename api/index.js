@@ -14,6 +14,7 @@ const notesRoutes = require("./routes/notes");
 const ordersRoutes = require("./routes/orders");
 const adminRoutes = require("./routes/admin");
 const youtubeRoutes = require("./routes/youtube");
+const Note = require("./models/Note");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -74,6 +75,87 @@ app.use("/api/notes", requireDatabase, notesRoutes);
 app.use("/api/orders", requireDatabase, ordersRoutes);
 app.use("/api/admin", requireDatabase, adminRoutes);
 app.use("/api/youtube", youtubeRoutes);
+
+function getPublicSiteUrl() {
+  const fromSite = String(process.env.SITE_URL || "").trim();
+  if (/^https?:\/\//i.test(fromSite)) {
+    return fromSite.replace(/\/+$/, "");
+  }
+  const clientList = String(process.env.CLIENT_URL || "")
+    .split(",")
+    .map((s) => s.trim().replace(/\/+$/, ""))
+    .filter((u) => /^https?:\/\//i.test(u));
+  const customDomain = clientList.find((u) => !u.includes("vercel.app") && !u.includes("localhost"));
+  return customDomain || clientList[0] || "https://sneha-nursing-notes-hub.vercel.app";
+}
+
+function escapeXml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+app.get("/robots.txt", (_req, res) => {
+  const siteUrl = getPublicSiteUrl();
+  res.set("Content-Type", "text/plain; charset=utf-8");
+  res.set("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+  res.send(
+    `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\n\nSitemap: ${siteUrl}/sitemap.xml\n`
+  );
+});
+
+app.get("/sitemap.xml", requireDatabase, async (_req, res, next) => {
+  try {
+    const siteUrl = getPublicSiteUrl();
+    const staticEntries = [
+      { path: "/", changefreq: "daily", priority: "1.0" },
+      { path: "/courses/anm", changefreq: "weekly", priority: "0.9" },
+      { path: "/courses/gnm", changefreq: "weekly", priority: "0.9" },
+      { path: "/courses/bsc-nursing", changefreq: "weekly", priority: "0.9" },
+      { path: "/courses/pbbsc-nursing", changefreq: "weekly", priority: "0.9" },
+      { path: "/courses/msc-nursing", changefreq: "weekly", priority: "0.9" },
+      { path: "/courses/phd-nursing", changefreq: "weekly", priority: "0.9" },
+      { path: "/courses/competitive-exams", changefreq: "weekly", priority: "0.9" },
+      { path: "/recover", changefreq: "monthly", priority: "0.7" },
+      { path: "/about", changefreq: "monthly", priority: "0.7" },
+      { path: "/contact", changefreq: "monthly", priority: "0.7" },
+      { path: "/privacy-policy", changefreq: "yearly", priority: "0.4" },
+      { path: "/terms", changefreq: "yearly", priority: "0.4" },
+      { path: "/refund-policy", changefreq: "yearly", priority: "0.4" },
+    ];
+
+    const activeNotes = await Note.find({ isActive: true })
+      .select("slug updatedAt createdAt -_id")
+      .sort({ updatedAt: -1 })
+      .limit(1000)
+      .lean();
+
+    const urlsXml = [
+      ...staticEntries.map(
+        (entry) =>
+          `  <url>\n    <loc>${escapeXml(siteUrl + entry.path)}</loc>\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`
+      ),
+      ...activeNotes.map((n) => {
+        const lastmodDate = n.updatedAt || n.createdAt;
+        const lastmod = lastmodDate
+          ? `\n    <lastmod>${new Date(lastmodDate).toISOString().split("T")[0]}</lastmod>`
+          : "";
+        return `  <url>\n    <loc>${escapeXml(`${siteUrl}/note?slug=${encodeURIComponent(n.slug)}`)}</loc>${lastmod}\n    <changefreq>weekly</changefreq>\n    <priority>0.85</priority>\n  </url>`;
+      }),
+    ].join("\n");
+
+    res.set("Content-Type", "application/xml; charset=utf-8");
+    res.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+    return res.send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlsXml}\n</urlset>`
+    );
+  } catch (err) {
+    return next(err);
+  }
+});
 
 app.use("/api/*", (_req, res) => {
   res.status(404).json({ error: "API route not found." });

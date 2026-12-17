@@ -353,4 +353,47 @@ router.get("/:slug/sample", samplePreviewLimiter, async (req, res, next) => {
   }
 });
 
+/**
+ * GET /api/notes/:slug
+ * Fetch a single active note by slug (plus related notes) for dedicated SEO note pages.
+ */
+router.get("/:slug", notesSearchLimiter, async (req, res, next) => {
+  try {
+    const slug = String(req.params.slug || "").trim().toLowerCase().slice(0, 160);
+    if (!slug) {
+      return res.status(400).json({ error: "Invalid note slug." });
+    }
+
+    const note = await Note.findOne({ slug, isActive: true })
+      .select("-b2FileKey -sampleB2Key -__v")
+      .lean();
+
+    if (!note) {
+      return res.status(404).json({ error: "Note not found." });
+    }
+
+    const relatedOr = [];
+    if (note.subject) relatedOr.push({ subject: note.subject });
+    if (note.courseName) relatedOr.push({ courseName: note.courseName });
+
+    const relatedNotes =
+      relatedOr.length > 0
+        ? await Note.find({
+            isActive: true,
+            _id: { $ne: note._id },
+            $or: relatedOr,
+          })
+            .select("-b2FileKey -sampleB2Key -__v")
+            .sort({ createdAt: -1 })
+            .limit(4)
+            .lean()
+        : [];
+
+    res.set("Cache-Control", "public, s-maxage=120, stale-while-revalidate=300");
+    return res.json({ note, relatedNotes });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

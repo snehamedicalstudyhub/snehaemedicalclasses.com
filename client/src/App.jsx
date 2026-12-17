@@ -2,6 +2,7 @@ import { Component, useEffect, useRef } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
+import NotePage from "./pages/NotePage";
 import RecoverOrderPage from "./pages/RecoverOrderPage";
 import AdminPage from "./pages/AdminPage";
 import {
@@ -73,6 +74,9 @@ export default function App() {
         <ErrorBoundary>
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/courses/:courseSlug" element={<HomePage />} />
+            <Route path="/note" element={<NotePage />} />
+            <Route path="/note/:slug" element={<NotePage />} />
             <Route path="/recover" element={<RecoverOrderPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/about" element={<AboutPage />} />

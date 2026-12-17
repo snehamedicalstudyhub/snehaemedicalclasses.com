@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Eye,
   FileArchive,
@@ -89,6 +89,8 @@ const FAQS = [
 ];
 
 export default function HomePage() {
+  const { courseSlug } = useParams();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [notes, setNotes] = useState([]);
   const [availableCourses, setAvailableCourses] = useState([]);
@@ -152,8 +154,16 @@ export default function HomePage() {
     };
   }, []);
 
+  const routeCourseDef = courseSlug
+    ? [
+        ...NURSING_COURSES,
+        COMPETITIVE_EXAM_COURSE,
+      ].find((c) => c.id === courseSlug.toLowerCase()) || null
+    : null;
+
   const selectedNoteType = searchParams.get("type") || "all";
-  const selectedCourse = searchParams.get("course") || "All";
+  const selectedCourse =
+    searchParams.get("course") || (routeCourseDef ? routeCourseDef.name : "All");
   const selectedSemester = searchParams.get("semester") || "All";
   const selectedSubject = searchParams.get("subject") || "All";
   const selectedSort = searchParams.get("sort") || "newest";
@@ -164,7 +174,52 @@ export default function HomePage() {
     setSearchInput(searchQuery);
   }, [searchQuery]);
 
+  // Keep page title and meta description tailored when visiting a specific course URL
+  useEffect(() => {
+    if (!routeCourseDef) return undefined;
+    const prevTitle = document.title;
+    const descEl = document.querySelector('meta[name="description"]');
+    const prevDesc = descEl?.getAttribute("content") || "";
+    const subjectPart =
+      selectedSubject !== "All" ? `${selectedSubject} – ` : "";
+    document.title = `${subjectPart}${routeCourseDef.name} PDF Notes Download | Sneha e-Medical Classes`;
+    if (descEl) {
+      descEl.setAttribute(
+        "content",
+        `Download ${routeCourseDef.name} (${routeCourseDef.displayTitle || routeCourseDef.fullName}) exam-oriented PDF notes. Preview free 2-page samples and download instantly via UPI.`
+      );
+    }
+    return () => {
+      document.title = prevTitle;
+      if (descEl && prevDesc) descEl.setAttribute("content", prevDesc);
+    };
+  }, [routeCourseDef, selectedSubject]);
+
   function updateFilterParams(updates, { replace = false } = {}) {
+    if (
+      courseSlug &&
+      updates.course &&
+      updates.course !== routeCourseDef?.name
+    ) {
+      const next = new URLSearchParams(searchParams);
+      for (const [key, val] of Object.entries(updates)) {
+        const str = String(val || "").trim();
+        if (
+          !str ||
+          str === "all" ||
+          str === "All" ||
+          (key === "sort" && str === "newest")
+        ) {
+          next.delete(key);
+        } else {
+          next.set(key, str);
+        }
+      }
+      const qs = next.toString();
+      navigate(qs ? `/?${qs}` : "/");
+      return;
+    }
+
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -205,6 +260,10 @@ export default function HomePage() {
 
   function resetAllFilters() {
     setSearchInput("");
+    if (courseSlug) {
+      navigate("/");
+      return;
+    }
     setSearchParams(new URLSearchParams(), { preventScrollReset: true });
   }
 
@@ -1086,7 +1145,12 @@ export default function HomePage() {
                     </div>
 
                     <h3 className="text-[14px] font-bold text-navy leading-snug mb-1 line-clamp-2">
-                      {note.title}
+                      <Link
+                        to={`/note?slug=${encodeURIComponent(note.slug)}`}
+                        className="hover:text-medblue hover:underline"
+                      >
+                        {note.title}
+                      </Link>
                     </h3>
                     <p className="text-[11.5px] leading-[1.45] text-medmuted mb-2.5 line-clamp-2">
                       {note.description}
@@ -1182,26 +1246,36 @@ export default function HomePage() {
           </div>
 
           <div className="flex gap-2.5 flex-wrap">
-            {courseDropdownOptions.map((course) => (
-              <a
-                key={course}
-                href={
-                  course === COMPETITIVE_EXAM_COURSE.name
-                    ? "#competitive-exams"
-                    : "#course-finder"
-                }
-                onClick={() =>
-                  updateFilterParams({
-                    course,
-                    semester: "All",
-                    subject: "All",
-                  })
-                }
-                className="px-4 py-3 border border-[#dce9f3] hover:border-medblue rounded-[9px] bg-[#f8fbfe] hover:bg-[#eaf4fb] text-[12px] font-bold text-[#244d70] transition-colors"
-              >
-                {course}
-              </a>
-            ))}
+            {courseDropdownOptions.map((course) => {
+              const matchedCourse = findAnyCourseDefinition(course);
+              if (matchedCourse) {
+                return (
+                  <Link
+                    key={course}
+                    to={`/courses/${matchedCourse.id}`}
+                    className="px-4 py-3 border border-[#dce9f3] hover:border-medblue rounded-[9px] bg-[#f8fbfe] hover:bg-[#eaf4fb] text-[12px] font-bold text-[#244d70] transition-colors"
+                  >
+                    {course}
+                  </Link>
+                );
+              }
+              return (
+                <a
+                  key={course}
+                  href="#course-finder"
+                  onClick={() =>
+                    updateFilterParams({
+                      course,
+                      semester: "All",
+                      subject: "All",
+                    })
+                  }
+                  className="px-4 py-3 border border-[#dce9f3] hover:border-medblue rounded-[9px] bg-[#f8fbfe] hover:bg-[#eaf4fb] text-[12px] font-bold text-[#244d70] transition-colors"
+                >
+                  {course}
+                </a>
+              );
+            })}
           </div>
         </div>
       </section>
