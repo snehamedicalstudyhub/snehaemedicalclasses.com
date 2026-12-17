@@ -46,29 +46,52 @@ const INITIAL_GALLERY_COUNT = 5;
 
 const GALLERY_ITEMS = [
   {
-    src: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1000&q=80",
-    alt: "Healthcare learning",
-    caption: "Medical learning",
+    src: "/assets/gallery/1.jpg",
+    alt: "Sneha Dixit receiving Certificate of Presentation at National Conference",
+    caption: "National Conference – Certificate of Presentation",
+    objectPosition: "50% 20%",
   },
   {
-    src: "https://images.unsplash.com/photo-1584982751601-97dcc096659c?auto=format&fit=crop&w=700&q=80",
-    alt: "Healthcare books",
-    caption: "Study resources",
+    src: "/assets/gallery/2.jpg",
+    alt: "Sneha Dixit receiving stage honour at UPUMS Saifai Nurses Day Celebration",
+    caption: "UPUMS Saifai – Nurses Day Stage Honour",
+    objectPosition: "50% 35%",
   },
   {
-    src: "https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=700&q=80",
-    alt: "Laboratory",
-    caption: "Laboratory science",
+    src: "/assets/gallery/3.jpg",
+    alt: "Sneha Dixit receiving appreciation trophy and certificate at Rama University",
+    caption: "Rama University – Trophy & Appreciation Award",
+    objectPosition: "50% 25%",
   },
   {
-    src: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=700&q=80",
-    alt: "Students learning",
-    caption: "Student learning",
+    src: "/assets/gallery/4.jpg",
+    alt: "Sneha Dixit with medical and nursing faculty team",
+    caption: "Academic & Nursing Faculty Meet",
+    objectPosition: "50% 25%",
   },
   {
-    src: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=700&q=80",
-    alt: "Clinical training",
-    caption: "Clinical excellence",
+    src: "/assets/gallery/5.jpg",
+    alt: "Sneha Dixit speaking on stage at Rama University podium",
+    caption: "Rama University – Keynote Stage Address",
+    objectPosition: "50% 22%",
+  },
+  {
+    src: "/assets/gallery/6.jpg",
+    alt: "Sneha Dixit presenting seminar at Rama University auditorium",
+    caption: "Rama University – Seminar Stage Presentation",
+    objectPosition: "50% 25%",
+  },
+  {
+    src: "/assets/gallery/7.jpg",
+    alt: "Sneha Dixit felicitated with memento trophy by senior nursing faculty",
+    caption: "Faculty Felicitation & Trophy Honour",
+    objectPosition: "50% 28%",
+  },
+  {
+    src: "/assets/gallery/8.jpg",
+    alt: "Sneha Dixit honoured on stage at UPUMS Saifai Nurses Day ceremony",
+    caption: "UPUMS Saifai – Stage Felicitation Ceremony",
+    objectPosition: "50% 35%",
   },
 ];
 
@@ -111,6 +134,7 @@ export default function HomePage() {
   const [visibleGalleryCount, setVisibleGalleryCount] = useState(
     INITIAL_GALLERY_COUNT
   );
+  const [activeGalleryPhoto, setActiveGalleryPhoto] = useState(null);
 
   useEffect(() => {
     const pending = getPendingOrder();
@@ -1285,25 +1309,36 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* LEARNING GALLERY */}
+      {/* AWARDS & STAGE GALLERY */}
       <section id="gallery" className="py-14 md:py-16 bg-[#fbfdff]">
         <div className="wrap">
-          <div className="text-center mx-auto mb-9 max-w-[620px]">
+          <div className="text-center mx-auto mb-9 max-w-[650px]">
             <span className="text-[10px] tracking-[2px] text-medblue font-bold uppercase">
-              A GLIMPSE OF LEARNING
+              HONOURS, AWARDS &amp; STAGE MOMENTS
             </span>
             <h2 className="text-[30px] md:text-[34px] font-bold text-navy my-2.5">
-              Learning <span className="text-medpink">Gallery</span>
+              Awards &amp; <span className="text-medpink">Stage Gallery</span>
             </h2>
             <p className="text-medmuted leading-[1.7] text-[14px]">
-              Medical education, study resources and nursing practice.
+              Conference recognitions, academic felicitation ceremonies, and
+              stage moments of Sneha Dixit.
             </p>
           </div>
 
           <div className="gallery-grid">
             {GALLERY_ITEMS.slice(0, visibleGalleryCount).map((item, idx) => (
-              <figure key={`${item.caption}-${idx}`}>
-                <img src={item.src} alt={item.alt} loading="lazy" />
+              <figure
+                key={`${item.src}-${idx}`}
+                onClick={() => setActiveGalleryPhoto(item)}
+                className="cursor-pointer"
+                title="Click to view full photo"
+              >
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  loading="lazy"
+                  style={{ objectPosition: item.objectPosition || "50% 25%" }}
+                />
                 <figcaption>{item.caption}</figcaption>
               </figure>
             ))}
@@ -1531,6 +1566,37 @@ export default function HomePage() {
             getPendingOrder()
         )}
       />
+
+      {/* FULL PHOTO LIGHTBOX MODAL */}
+      {activeGalleryPhoto && (
+        <div
+          className="fixed inset-0 z-50 bg-[#041427]/85 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveGalleryPhoto(null);
+          }}
+        >
+          <div className="relative max-w-[820px] w-full bg-white rounded-2xl overflow-hidden shadow-2xl border border-[#c7e0f7]">
+            <button
+              type="button"
+              onClick={() => setActiveGalleryPhoto(null)}
+              aria-label="Close photo view"
+              className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-navy/85 hover:bg-navy text-white flex items-center justify-center cursor-pointer shadow-md"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="bg-[#081c30] flex items-center justify-center max-h-[76dvh]">
+              <img
+                src={activeGalleryPhoto.src}
+                alt={activeGalleryPhoto.alt}
+                className="max-h-[76dvh] w-auto object-contain"
+              />
+            </div>
+            <div className="px-4 py-3 bg-white text-center text-[13.5px] font-bold text-navy border-t border-[#e5eff8]">
+              {activeGalleryPhoto.caption}
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
