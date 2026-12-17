@@ -41,6 +41,8 @@ import {
 import { SOCIAL_LINKS } from "../utils/socialLinks";
 import SocialIcon from "../components/SocialIcon";
 
+const INITIAL_GALLERY_COUNT = 5;
+
 const GALLERY_ITEMS = [
   {
     src: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1000&q=80",
@@ -105,6 +107,9 @@ export default function HomePage() {
   const [detailsNote, setDetailsNote] = useState(null);
   const [sampleNote, setSampleNote] = useState(null);
   const [youtubeVideos, setYoutubeVideos] = useState([]);
+  const [visibleGalleryCount, setVisibleGalleryCount] = useState(
+    INITIAL_GALLERY_COUNT
+  );
 
   useEffect(() => {
     const pending = getPendingOrder();
@@ -1296,13 +1301,43 @@ export default function HomePage() {
           </div>
 
           <div className="gallery-grid">
-            {GALLERY_ITEMS.map((item) => (
-              <figure key={item.caption}>
+            {GALLERY_ITEMS.slice(0, visibleGalleryCount).map((item, idx) => (
+              <figure key={`${item.caption}-${idx}`}>
                 <img src={item.src} alt={item.alt} loading="lazy" />
                 <figcaption>{item.caption}</figcaption>
               </figure>
             ))}
           </div>
+
+          {GALLERY_ITEMS.length > INITIAL_GALLERY_COUNT && (
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              {visibleGalleryCount < GALLERY_ITEMS.length ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVisibleGalleryCount((count) =>
+                      Math.min(count + 1, GALLERY_ITEMS.length)
+                    )
+                  }
+                  className="bg-navy hover:bg-[#0d2846] text-white font-bold text-[13px] px-5 py-2.5 rounded-lg cursor-pointer transition-colors shadow-sm"
+                >
+                  Next Photo ({GALLERY_ITEMS.length - visibleGalleryCount} more) →
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setVisibleGalleryCount(INITIAL_GALLERY_COUNT)}
+                  className="border border-[#cfe1f0] bg-white hover:bg-[#eaf4fb] text-navy font-bold text-[12.5px] px-4 py-2 rounded-lg cursor-pointer transition-colors"
+                >
+                  Show Fewer Photos
+                </button>
+              )}
+              <span className="text-[12px] font-bold text-medmuted">
+                Showing {Math.min(visibleGalleryCount, GALLERY_ITEMS.length)} of{" "}
+                {GALLERY_ITEMS.length} photos
+              </span>
+            </div>
+          )}
         </div>
       </section>
 
