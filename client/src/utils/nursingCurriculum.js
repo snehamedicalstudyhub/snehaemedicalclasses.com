@@ -116,7 +116,8 @@ export const NURSING_COURSES = [
         name: "Semester IV",
         subjects: [
           "Pharmacology II",
-          "Pathology II & Genetics",
+          "Pathology",
+          "Genetics",
           "Adult Health Nursing II",
           "Professionalism, Values & Ethics",
         ],
