@@ -189,10 +189,17 @@ function injectHeadAndRoot(templateHtml, { title, description, keywords, canonic
     html = html.replace("</head>", () => `    ${headExtra}\n  </head>`);
   }
 
-  html = html.replace(
-    /<div\s+id="root"\s*><\/div>/i,
-    () => `<div id="root">${rootInnerHtml}</div>`
-  );
+  if (html.includes("<!--ssr-root-->")) {
+    html = html.replace(
+      /<!--ssr-root-->[\s\S]*?<!--\/ssr-root-->/,
+      () => `<!--ssr-root-->${rootInnerHtml}<!--/ssr-root-->`
+    );
+  } else {
+    html = html.replace(
+      /<div\s+id="root"\s*>[\s\S]*?<\/div>\s*(?=<script)/i,
+      () => `<div id="root">${rootInnerHtml}</div>\n    `
+    );
+  }
 
   return html;
 }

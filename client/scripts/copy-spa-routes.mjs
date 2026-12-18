@@ -201,8 +201,8 @@ for (const entry of allRoutes) {
       () => `<link rel="canonical" href="${safeUrl}" />\n    <meta name="robots" content="${safeRobots}" />`
     )
     .replace(
-      /<div\s+id="root"\s*><\/div>/,
-      () => `<div id="root">${rootHtml}</div>`
+      /<!--ssr-root-->[\s\S]*?<!--\/ssr-root-->/,
+      () => `<!--ssr-root-->${rootHtml}<!--/ssr-root-->`
     );
 
   const dirPath = path.join(distDir, entry.path);
@@ -210,6 +210,42 @@ for (const entry of allRoutes) {
   fs.writeFileSync(path.join(dirPath, "index.html"), routeHtml);
   fs.writeFileSync(path.join(distDir, `${entry.path}.html`), routeHtml);
 }
+
+const homeCoursesHtml = [
+  { id: "anm", name: "ANM Nursing PDF Notes (Year 1 & Year 2)" },
+  { id: "gnm", name: "GNM Nursing PDF Notes (Year 1, Year 2 & Year 3)" },
+  { id: "bsc-nursing", name: "B.Sc. Nursing PDF Notes (Semester 1 to 7 INC Syllabus)" },
+  { id: "pbbsc-nursing", name: "P.B.B.Sc. Nursing PDF Notes (Year 1 & Year 2)" },
+  { id: "msc-nursing", name: "M.Sc. Nursing PDF Notes (Advanced Nursing Practice & 5 Specialities)" },
+  { id: "phd-nursing", name: "Ph.D. Nursing PDF Notes (Research Methodology, Ethics & Coursework)" },
+  { id: "competitive-exams", name: "Competitive Nursing Officer Exam PDF Notes" },
+]
+  .map(
+    (c) =>
+      `<li><a href="${escapeHtml(BASE_URL)}/courses/${escapeHtml(c.id)}">${escapeHtml(c.name)}</a></li>`
+  )
+  .join("");
+
+const homeExamsHtml = EXAM_SEO_ROUTES.map(
+  (ex) =>
+    `<li><a href="${escapeHtml(BASE_URL)}/exams/${escapeHtml(ex.slug)}">${escapeHtml(ex.fullTitle)} (${escapeHtml(ex.name)}) PDF Notes</a></li>`
+).join("");
+
+const homeFallbackRoot = `<main style="max-width:860px;margin:32px auto;padding:20px;font-family:system-ui,sans-serif;color:#12365b">
+  <h1>Sneha e-Medical Classes – Nursing Notes Hub</h1>
+  <p>Download exam-oriented nursing PDF notes for ANM, GNM, B.Sc. Nursing, P.B.B.Sc. Nursing, M.Sc. Nursing, Ph.D. Nursing, and AIIMS NORCET, UPUMS, RML, KGMU, SGPGI, DSSSB, RRB, GMCH, ESIC, CHO &amp; Army Nursing exams. Preview free 2-page samples and read instantly via Razorpay UPI.</p>
+  <h2>Nursing Courses</h2>
+  <ul>${homeCoursesHtml}</ul>
+  <h2>Competitive Nursing Exams</h2>
+  <ul>${homeExamsHtml}</ul>
+  <p>Founded by Sneha Dixit – Assistant Professor, Educator &amp; Founder. Contact: snehaemedicalclasses@gmail.com | +91 8299385628.</p>
+</main>`;
+
+const enrichedHomeHtml = baseHtml.replace(
+  /<!--ssr-root-->[\s\S]*?<!--\/ssr-root-->/,
+  () => `<!--ssr-root-->${homeFallbackRoot}<!--/ssr-root-->`
+);
+fs.writeFileSync(indexHtmlPath, enrichedHomeHtml);
 
 console.log(
   `Generated SEO-tailored static SPA entry pages for ${allRoutes.length} routes (base: ${BASE_URL}).`
