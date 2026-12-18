@@ -200,12 +200,14 @@ export default function HomePage() {
     setSearchInput(searchQuery);
   }, [searchQuery]);
 
-  // Keep page title and meta description tailored when visiting a specific course URL
+  // Keep page title, meta description, and canonical URL tailored when visiting a specific course URL
   useEffect(() => {
     if (!routeCourseDef) return undefined;
     const prevTitle = document.title;
     const descEl = document.querySelector('meta[name="description"]');
     const prevDesc = descEl?.getAttribute("content") || "";
+    const canonicalEl = document.querySelector('link[rel="canonical"]');
+    const prevCanonical = canonicalEl?.getAttribute("href") || "";
     const subjectPart =
       selectedSubject !== "All" ? `${selectedSubject} – ` : "";
     document.title = `${subjectPart}${routeCourseDef.name} PDF Notes Download | Sneha e-Medical Classes`;
@@ -215,11 +217,18 @@ export default function HomePage() {
         `Download ${routeCourseDef.name} (${routeCourseDef.displayTitle || routeCourseDef.fullName}) exam-oriented PDF notes. Preview free 2-page samples and download instantly via UPI.`
       );
     }
+    if (canonicalEl && courseSlug) {
+      canonicalEl.setAttribute(
+        "href",
+        `${window.location.origin}/courses/${encodeURIComponent(courseSlug)}`
+      );
+    }
     return () => {
       document.title = prevTitle;
       if (descEl && prevDesc) descEl.setAttribute("content", prevDesc);
+      if (canonicalEl && prevCanonical) canonicalEl.setAttribute("href", prevCanonical);
     };
-  }, [routeCourseDef, selectedSubject]);
+  }, [routeCourseDef, selectedSubject, courseSlug]);
 
   function updateFilterParams(updates, { replace = false } = {}) {
     if (
