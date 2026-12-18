@@ -16,7 +16,7 @@ export const SOCIAL_LINKS = [
     id: "youtube-entrance",
     label: "Nursing Entrance Exam Classes",
     shortLabel: "Entrance Classes YT",
-    url: "https://www.youtube.com/@nursingentranceexamclasses?si=-GBtkDeAa_26vf7O",
+    url: "https://www.youtube.com/@studywithsneha-3",
     pillClass: "bg-[#fff1f2] text-[#b91c1c] border-[#fecaca] hover:bg-[#fee2e2]",
   },
   {
