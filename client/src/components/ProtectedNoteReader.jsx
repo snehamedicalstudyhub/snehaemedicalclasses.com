@@ -4,13 +4,13 @@ import {
   BookOpen,
   Eye,
   FileText,
-  Loader2,
   Lock,
   ShieldCheck,
   X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import PdfLoadingProgress from "./PdfLoadingProgress";
 
 function drawSmallCanvasWatermark(ctx, width, height, line1, line2) {
   if (!ctx || (!line1 && !line2)) return;
@@ -57,6 +57,9 @@ export default function ProtectedNoteReader({
   onClose,
 }) {
   const [loading, setLoading] = useState(true);
+  const [progress, setProgress] = useState(1);
+  const [statusText, setStatusText] = useState("Unlocking your notes...");
+  const [byteProgress, setByteProgress] = useState({ loaded: 0, total: 0 });
   const [error, setError] = useState("");
   const [numPages, setNumPages] = useState(0);
   const [zoom, setZoom] = useState(1);
@@ -123,7 +126,11 @@ export default function ProtectedNoteReader({
     if (!open || !viewUrl) return undefined;
 
     let cancelled = false;
+    let hasExactTotal = false;
     setLoading(true);
+    setProgress(2);
+    setStatusText("Preparing your protected notes...");
+    setByteProgress({ loaded: 0, total: 0 });
     setError("");
     setNumPages(0);
     setZoom(1);
@@ -134,12 +141,57 @@ export default function ProtectedNoteReader({
     zipDataRef.current = null;
     renderedMetaRef.current.clear();
 
+    const fallbackTimer = setInterval(() => {
+      if (cancelled || hasExactTotal) return;
+      setProgress((prev) => (prev < 82 ? prev + 2 : prev));
+    }, 350);
+
+    async function readResponseWithProgress(response, onChunk) {
+      const contentLength = Number(response.headers.get("content-length") || 0);
+      if (!response.body?.getReader) {
+        const ab = await response.arrayBuffer();
+        onChunk(ab.byteLength, ab.byteLength);
+        return new Uint8Array(ab);
+      }
+
+      const reader = response.body.getReader();
+      const chunks = [];
+      let loaded = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (cancelled) {
+          try {
+            await reader.cancel();
+          } catch {
+            // Ignore cancel errors
+          }
+          return new Uint8Array(0);
+        }
+        if (value) {
+          chunks.push(value);
+          loaded += value.length;
+          onChunk(loaded, contentLength);
+        }
+      }
+
+      const merged = new Uint8Array(loaded);
+      let offset = 0;
+      for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.length;
+      }
+      return merged;
+    }
+
     async function initReader() {
       try {
         const cleanPath = String(viewUrl).split("?")[0].toLowerCase();
         const isZip = fileFormat === "zip" || cleanPath.endsWith(".zip");
 
         if (isZip) {
+          setProgress(6);
+          setStatusText("Downloading notes bundle...");
           const [zipRes, JSZipMod] = await Promise.all([
             fetch(viewUrl, { mode: "cors", credentials: "omit" }),
             import("jszip"),
@@ -147,8 +199,19 @@ export default function ProtectedNoteReader({
           if (!zipRes.ok) {
             throw new Error("Could not load notes bundle. Please refresh your access link.");
           }
-          const buf = await zipRes.arrayBuffer();
+          const buf = await readResponseWithProgress(zipRes, (loaded, total) => {
+            if (cancelled) return;
+            if (total > 0) {
+              hasExactTotal = true;
+              setByteProgress({ loaded, total });
+              setProgress(Math.min(88, Math.max(8, Math.round((loaded / total) * 85))));
+            } else if (loaded > 0) {
+              setByteProgress((prev) => ({ loaded, total: prev.total }));
+            }
+          });
           if (cancelled) return;
+          setProgress(92);
+          setStatusText("Extracting PDF chapters...");
           const JSZip = JSZipMod.default || JSZipMod;
           const archive = await JSZip.loadAsync(buf);
           const entries = Object.values(archive.files)
@@ -162,6 +225,7 @@ export default function ProtectedNoteReader({
           }
 
           zipDataRef.current = entries;
+          setProgress(96);
           setZipChapters(
             entries.map((entry, idx) => ({
               index: idx,
@@ -171,10 +235,13 @@ export default function ProtectedNoteReader({
           return;
         }
 
+        setProgress(8);
+        setStatusText("Downloading protected PDF...");
         const [pdfjsLib, workerMod] = await Promise.all([
           import("pdfjs-dist"),
           import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
         ]);
+        if (cancelled) return;
         pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default;
 
         const loadingTask = pdfjsLib.getDocument({
@@ -183,11 +250,22 @@ export default function ProtectedNoteReader({
           disableAutoFetch: true,
           disableStream: false,
         });
+        loadingTask.onProgress = ({ loaded, total }) => {
+          if (cancelled) return;
+          if (total > 0) {
+            hasExactTotal = true;
+            setByteProgress({ loaded, total });
+            setProgress(Math.min(97, Math.max(10, Math.round((loaded / total) * 95))));
+          } else if (loaded > 0) {
+            setByteProgress((prev) => ({ loaded, total: prev.total }));
+          }
+        };
         const pdfDoc = await loadingTask.promise;
         if (cancelled) {
           pdfDoc.destroy?.();
           return;
         }
+        setProgress(100);
         pdfDocRef.current = pdfDoc;
         setNumPages(pdfDoc.numPages);
         setLoading(false);
@@ -196,6 +274,8 @@ export default function ProtectedNoteReader({
           setError(err.message || "Unable to open notes reader. Please try again.");
           setLoading(false);
         }
+      } finally {
+        clearInterval(fallbackTimer);
       }
     }
 
@@ -203,6 +283,7 @@ export default function ProtectedNoteReader({
 
     return () => {
       cancelled = true;
+      clearInterval(fallbackTimer);
       pdfDocRef.current?.destroy?.();
       pdfDocRef.current = null;
       zipDataRef.current = null;
@@ -218,6 +299,9 @@ export default function ProtectedNoteReader({
 
     let cancelled = false;
     setLoading(true);
+    setProgress(50);
+    setStatusText("Opening chapter PDF...");
+    setByteProgress({ loaded: 0, total: 0 });
     setError("");
     setNumPages(0);
     renderedMetaRef.current.clear();
@@ -232,6 +316,7 @@ export default function ProtectedNoteReader({
           import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
         ]);
         if (cancelled) return;
+        setProgress(88);
         pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default;
 
         const pdfDoc = await pdfjsLib.getDocument({ data: bytes }).promise;
@@ -239,6 +324,7 @@ export default function ProtectedNoteReader({
           pdfDoc.destroy?.();
           return;
         }
+        setProgress(100);
         pdfDocRef.current = pdfDoc;
         setNumPages(pdfDoc.numPages);
         setLoading(false);
@@ -436,7 +522,7 @@ export default function ProtectedNoteReader({
           <span>
             {numPages > 0
               ? `${numPages} ${numPages === 1 ? "Page" : "Pages"} · Unlimited View Access via Order ID`
-              : "Loading protected pages..."}
+              : `Loading protected notes... ${progress}%`}
           </span>
         </div>
 
@@ -469,11 +555,14 @@ export default function ProtectedNoteReader({
         className="flex-1 overflow-y-auto bg-[#dce7f2] p-3 sm:p-5 space-y-4 relative"
       >
         {loading ? (
-          <div className="py-24 flex flex-col items-center justify-center text-navy gap-3">
-            <Loader2 className="w-8 h-8 animate-spin text-medblue" />
-            <p className="text-[14px] font-bold">
-              Unlocking your protected view-only notes...
-            </p>
+          <div className="py-16 px-3 flex items-center justify-center">
+            <PdfLoadingProgress
+              progress={progress}
+              statusText={statusText}
+              loadedBytes={byteProgress.loaded}
+              totalBytes={byteProgress.total}
+              accentClass="bg-[#16a34a]"
+            />
           </div>
         ) : error ? (
           <div className="max-w-[500px] mx-auto my-10 bg-white border border-[#f8c7d4] rounded-2xl p-6 text-center text-[#9e1c40]">

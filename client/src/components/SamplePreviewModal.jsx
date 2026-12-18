@@ -2,18 +2,21 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Eye,
-  Loader2,
   Lock,
   ShoppingBag,
   X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import PdfLoadingProgress from "./PdfLoadingProgress";
 import { getNoteTypeMeta } from "../utils/noteTypes";
 import { parseJsonSafe } from "../utils/storage";
 
 export default function SamplePreviewModal({ note, onClose, onBuy }) {
   const [loading, setLoading] = useState(true);
+  const [progress, setProgress] = useState(1);
+  const [statusText, setStatusText] = useState("Preparing sample preview...");
+  const [byteProgress, setByteProgress] = useState({ loaded: 0, total: 0 });
   const [error, setError] = useState("");
   const [pageCount, setPageCount] = useState(0);
   const [zoom, setZoom] = useState(1);
@@ -25,12 +28,21 @@ export default function SamplePreviewModal({ note, onClose, onBuy }) {
     if (!note) return undefined;
 
     let cancelled = false;
+    let hasExactTotal = false;
     setLoading(true);
+    setProgress(2);
+    setStatusText("Preparing sample preview...");
+    setByteProgress({ loaded: 0, total: 0 });
     setError("");
     setPageCount(0);
     setZoom(1);
     pdfDocRef.current = null;
     canvasRefs.current = [];
+
+    const fallbackTimer = setInterval(() => {
+      if (cancelled || hasExactTotal) return;
+      setProgress((prev) => (prev < 82 ? prev + 3 : prev));
+    }, 350);
 
     async function loadSamplePdf() {
       try {
@@ -38,23 +50,41 @@ export default function SamplePreviewModal({ note, onClose, onBuy }) {
           ? `${note.samplePdfUrl}?mode=json`
           : `/api/notes/${encodeURIComponent(note.slug)}/sample?mode=json`;
 
+        setProgress(6);
         const res = await fetch(endpoint);
         const data = await parseJsonSafe(res);
         if (!res.ok || !data.url) {
           throw new Error(data.error || "Sample preview is unavailable right now.");
         }
 
+        if (cancelled) return;
+        setProgress((prev) => Math.max(prev, 12));
+        setStatusText("Downloading sample PDF...");
+
         const [pdfjsLib, workerMod] = await Promise.all([
           import("pdfjs-dist"),
           import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
         ]);
 
+        if (cancelled) return;
         pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default;
 
         const loadingTask = pdfjsLib.getDocument({
           url: data.url,
           withCredentials: false,
         });
+        loadingTask.onProgress = ({ loaded, total }) => {
+          if (cancelled) return;
+          if (total > 0) {
+            hasExactTotal = true;
+            setByteProgress({ loaded, total });
+            const pct = Math.min(97, Math.max(12, Math.round((loaded / total) * 95)));
+            setProgress(pct);
+          } else if (loaded > 0) {
+            setByteProgress((prev) => ({ loaded, total: prev.total }));
+          }
+        };
+
         const pdfDoc = await loadingTask.promise;
 
         if (cancelled) {
@@ -62,6 +92,7 @@ export default function SamplePreviewModal({ note, onClose, onBuy }) {
           return;
         }
 
+        setProgress(100);
         pdfDocRef.current = pdfDoc;
         setPageCount(Math.min(pdfDoc.numPages, 5));
         setLoading(false);
@@ -72,6 +103,8 @@ export default function SamplePreviewModal({ note, onClose, onBuy }) {
           );
           setLoading(false);
         }
+      } finally {
+        clearInterval(fallbackTimer);
       }
     }
 
@@ -79,6 +112,7 @@ export default function SamplePreviewModal({ note, onClose, onBuy }) {
 
     return () => {
       cancelled = true;
+      clearInterval(fallbackTimer);
       pdfDocRef.current?.destroy?.();
       pdfDocRef.current = null;
     };
@@ -188,7 +222,9 @@ export default function SamplePreviewModal({ note, onClose, onBuy }) {
             <Lock className="w-3.5 h-3.5 text-medblue" />
             <span>
               Preview only ·{" "}
-              {pageCount > 0 ? `${pageCount} Sample Pages` : "Loading pages..."}
+              {pageCount > 0
+                ? `${pageCount} Sample Pages`
+                : `Loading sample... ${progress}%`}
             </span>
           </span>
 
@@ -223,11 +259,14 @@ export default function SamplePreviewModal({ note, onClose, onBuy }) {
           className="flex-1 overflow-y-auto bg-[#e5eef7] p-3 sm:p-4 space-y-3"
         >
           {loading ? (
-            <div className="py-16 flex flex-col items-center justify-center text-navy gap-2.5">
-              <Loader2 className="w-7 h-7 animate-spin text-medblue" />
-              <span className="text-[13px] font-bold">
-                Opening sample preview...
-              </span>
+            <div className="py-12 px-2 flex items-center justify-center">
+              <PdfLoadingProgress
+                progress={progress}
+                statusText={statusText}
+                loadedBytes={byteProgress.loaded}
+                totalBytes={byteProgress.total}
+                accentClass="bg-medblue"
+              />
             </div>
           ) : error ? (
             <div className="bg-white border border-[#f8c7d4] rounded-xl p-6 text-center text-[#9e1c40]">
