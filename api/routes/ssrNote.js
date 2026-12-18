@@ -322,23 +322,26 @@ async function renderNoteSsrPage(req, res, next) {
 
     const headExtra = `<script type="application/ld+json">${JSON.stringify(productLd).replace(/</g, "\\u003c")}</script>\n    <script type="application/ld+json">${JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c")}</script>`;
 
+    const pillStyle =
+      "display:inline-block;padding:6px 12px;border-radius:999px;background:#eef6ff;border:1px solid #c7e0f7;color:#0c2d57;text-decoration:none;font-size:13px;font-weight:600;margin:4px 4px 0 0;";
+
     const relatedLinksHtml = relatedNotes.length
-      ? `<h2>Related Nursing Notes</h2><ul>${relatedNotes
+      ? `<h2 style="font-size:16px;color:#0c2d57;margin:18px 0 8px;">Related Nursing Notes</h2><div>${relatedNotes
           .map(
             (rel) =>
-              `<li><a href="${escapeHtml(siteUrl)}/note/${encodeURIComponent(rel.slug)}">${escapeHtml(rel.title)} — ₹${escapeHtml(rel.priceInr)}</a></li>`
+              `<a style="${pillStyle}" href="${escapeHtml(siteUrl)}/note/${encodeURIComponent(rel.slug)}">${escapeHtml(rel.title)} — ₹${escapeHtml(rel.priceInr)}</a>`
           )
-          .join("")}</ul>`
+          .join("")}</div>`
       : "";
 
-    const rootInnerHtml = `<main style="max-width:860px;margin:32px auto;padding:20px;font-family:system-ui,sans-serif;color:#12365b">
-      <nav aria-label="Breadcrumb"><a href="${escapeHtml(siteUrl)}/">Home</a> &gt; <span>${escapeHtml(note.courseName || "Nursing Notes")}</span> &gt; <span>${escapeHtml(note.title)}</span></nav>
-      <h1>${escapeHtml(note.title)}${escapeHtml(topicPart)}</h1>
-      <p><strong>Course:</strong> ${escapeHtml(note.courseName || "Nursing")} ${note.semesterName ? `| <strong>Term:</strong> ${escapeHtml(note.semesterName)}` : note.semesterOrExam ? `| <strong>Exam / Track:</strong> ${escapeHtml(note.semesterOrExam)}` : ""} ${note.subject ? `| <strong>Subject:</strong> ${escapeHtml(note.subject)}` : ""} ${note.unitName ? `| <strong>Unit:</strong> ${escapeHtml(note.unitName)}` : ""} ${note.topicName ? `| <strong>Topic:</strong> ${escapeHtml(note.topicName)}` : ""}</p>
-      <p><strong>Price:</strong> ₹${escapeHtml(note.priceInr)} | <strong>Length:</strong> ${escapeHtml(note.pageCount)} pages | Instant UPI access</p>
-      <p>${escapeHtml(note.description || "")}</p>
-      ${isCompetitive ? `<p><strong>Exams Covered:</strong> NORCET, UPUMS, RML, KGMU, SGPGI, DSSSB, RRB, GMCH, ESIC, CHO &amp; Army Nursing.</p>` : ""}
-      <p><a href="${escapeHtml(canonicalUrl)}">Buy &amp; Read ${escapeHtml(note.title)}</a> | <a href="${escapeHtml(siteUrl)}/">Browse All Nursing Notes</a></p>
+    const rootInnerHtml = `<main style="max-width:860px;margin:24px auto;padding:24px;border-radius:16px;background:#ffffff;border:1px solid #dce9f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#12365b;line-height:1.5;">
+      <nav aria-label="Breadcrumb" style="font-size:12.5px;color:#4b6b88;margin-bottom:10px;"><a style="color:#0c2d57;text-decoration:none;font-weight:600;" href="${escapeHtml(siteUrl)}/">Sneha e-Medical Classes</a> &rsaquo; <span>${escapeHtml(note.courseName || "Nursing Notes")}</span> &rsaquo; <span>${escapeHtml(note.title)}</span></nav>
+      <h1 style="font-size:24px;font-weight:800;color:#0c2d57;margin:0 0 8px;">${escapeHtml(note.title)}${escapeHtml(topicPart)}</h1>
+      <p style="font-size:13.5px;color:#355370;margin:6px 0;"><strong>Course:</strong> ${escapeHtml(note.courseName || "Nursing")} ${note.semesterName ? `| <strong>Term:</strong> ${escapeHtml(note.semesterName)}` : note.semesterOrExam ? `| <strong>Exam / Track:</strong> ${escapeHtml(note.semesterOrExam)}` : ""} ${note.subject ? `| <strong>Subject:</strong> ${escapeHtml(note.subject)}` : ""} ${note.unitName ? `| <strong>Unit:</strong> ${escapeHtml(note.unitName)}` : ""} ${note.topicName ? `| <strong>Topic:</strong> ${escapeHtml(note.topicName)}` : ""}</p>
+      <p style="font-size:14px;color:#15803d;font-weight:700;margin:6px 0;">Price: ₹${escapeHtml(note.priceInr)} | ${escapeHtml(note.pageCount)} pages | Instant UPI access</p>
+      <p style="font-size:14px;color:#355370;margin:8px 0;">${escapeHtml(note.description || "")}</p>
+      ${isCompetitive ? `<p style="font-size:13px;color:#0f5c56;margin:8px 0;"><strong>Exams Covered:</strong> NORCET, UPUMS, RML, KGMU, SGPGI, DSSSB, RRB, GMCH, ESIC, CHO &amp; Army Nursing.</p>` : ""}
+      <p style="margin-top:14px;"><a style="display:inline-block;padding:10px 18px;border-radius:10px;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:700;font-size:13.5px;margin-right:8px;" href="${escapeHtml(canonicalUrl)}">Buy &amp; Read ${escapeHtml(note.title)}</a><a style="display:inline-block;padding:10px 16px;border-radius:10px;background:#eef6ff;color:#0c2d57;text-decoration:none;font-weight:700;font-size:13.5px;" href="${escapeHtml(siteUrl)}/">Browse All Notes</a></p>
       ${relatedLinksHtml}
     </main>`;
 
