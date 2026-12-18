@@ -76,7 +76,7 @@ export default function ProtectedNoteReader({
   const wmEmail = watermark?.buyerEmail || "";
   const wmPhone = watermark?.buyerPhone || watermark?.phoneHint || "";
   const watermarkLine1 = [wmName, wmPhone].filter(Boolean).join(" · ");
-  const watermarkLine2 = [wmEmail, wmOrder].filter(Boolean).join(" · ");
+  const watermarkLine2 = wmEmail;
   const watermarkLabel = [watermarkLine1, watermarkLine2].filter(Boolean).join(" | ");
 
   // Body print-lock + keyboard / visibility anti-piracy shield while reader is open
@@ -459,7 +459,7 @@ export default function ProtectedNoteReader({
         )}
 
         <div className="text-[10.5px] font-semibold text-[#476785] hidden md:block truncate max-w-[360px]">
-          {[wmName, wmEmail, wmPhone, wmOrder].filter(Boolean).join(" · ")}
+          {[wmName, wmPhone, wmEmail].filter(Boolean).join(" · ")}
         </div>
       </div>
 
@@ -503,7 +503,7 @@ export default function ProtectedNoteReader({
                 <span>
                   Page {idx + 1} of {numPages}
                 </span>
-                <span className="opacity-75 truncate">{wmOrder}</span>
+                <span className="opacity-75 truncate">{wmName}</span>
               </div>
             </div>
           ))
