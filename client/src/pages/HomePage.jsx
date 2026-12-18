@@ -746,74 +746,62 @@ export default function HomePage() {
       </section>
 
       {/* SERVICES SECTION */}
-      <section id="services" className="py-14 md:py-16">
+      <section id="services" className="py-6 md:py-8">
         <div className="wrap">
-          <div className="text-center mx-auto mb-9 max-w-[650px]">
-            <span className="text-[10px] tracking-[2px] text-medblue font-bold uppercase">
+          <div className="text-center mx-auto mb-4 md:mb-5 max-w-[620px]">
+            <span className="text-[9.5px] tracking-[2px] text-medblue font-bold uppercase">
               LEARN WITHOUT LIMITS
             </span>
-            <h2 className="text-[30px] md:text-[34px] font-bold text-navy my-2.5">
+            <h2 className="text-[21px] sm:text-[25px] font-bold text-navy my-1">
               Everything you need to{" "}
               <span className="text-medpink">move forward</span>
             </h2>
-            <p className="text-medmuted leading-[1.7] text-[14px]">
-              Explore structured study resources crafted for nursing and medical
-              students across India.
+            <p className="text-medmuted leading-[1.5] text-[12px] sm:text-[13px]">
+              Structured study resources crafted for nursing and medical students
+              across India.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <article className="p-6 border border-[#e1ebf3] rounded-[13px] bg-gradient-to-br from-white to-[#f5faff]">
-              <div className="w-12 h-12 rounded-[14px] bg-[#e4f3ff] grid place-items-center text-[24px] mb-3.5">
-                ▤
-              </div>
-              <h3 className="text-[16px] font-bold text-navy mb-2">
-                Digital PDF Notes
-              </h3>
-              <p className="text-[12px] leading-[1.6] text-medmuted">
-                Subject-wise high-yield notes with instant download right after
-                checkout.
-              </p>
-            </article>
-
-            <article className="p-6 border border-[#e1ebf3] rounded-[13px] bg-gradient-to-br from-white to-[#f5faff]">
-              <div className="w-12 h-12 rounded-[14px] bg-[#e4f3ff] grid place-items-center text-[24px] mb-3.5">
-                ✎
-              </div>
-              <h3 className="text-[16px] font-bold text-navy mb-2">
-                Exam Preparation
-              </h3>
-              <p className="text-[12px] leading-[1.6] text-medmuted">
-                University question patterns and NORCET-ready bullet points for
-                fast revision.
-              </p>
-            </article>
-
-            <article className="p-6 border border-[#e1ebf3] rounded-[13px] bg-gradient-to-br from-white to-[#f5faff]">
-              <div className="w-12 h-12 rounded-[14px] bg-[#e4f3ff] grid place-items-center text-[24px] mb-3.5">
-                ▣
-              </div>
-              <h3 className="text-[16px] font-bold text-navy mb-2">
-                Courses &amp; Subjects
-              </h3>
-              <p className="text-[12px] leading-[1.6] text-medmuted">
-                Tailored for B.Sc. Nursing, GNM, Post Basic, and competitive
-                nursing exams.
-              </p>
-            </article>
-
-            <article className="p-6 border border-[#e1ebf3] rounded-[13px] bg-gradient-to-br from-white to-[#f5faff]">
-              <div className="w-12 h-12 rounded-[14px] bg-[#e4f3ff] grid place-items-center text-[24px] mb-3.5">
-                ▶
-              </div>
-              <h3 className="text-[16px] font-bold text-navy mb-2">
-                Video Lectures
-              </h3>
-              <p className="text-[12px] leading-[1.6] text-medmuted">
-                Pair your PDF notes with concept lectures on Sneha e-Medical
-                Classes YouTube.
-              </p>
-            </article>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+            {[
+              {
+                icon: "▤",
+                title: "Digital PDF Notes",
+                desc: "High-yield notes with instant access after checkout.",
+              },
+              {
+                icon: "✎",
+                title: "Exam Preparation",
+                desc: "University patterns & NORCET bullet points for fast revision.",
+              },
+              {
+                icon: "▣",
+                title: "Courses & Subjects",
+                desc: "For B.Sc., GNM, ANM, M.Sc. & competitive nursing exams.",
+              },
+              {
+                icon: "▶",
+                title: "Video Lectures",
+                desc: "Pair your PDF notes with Sneha e-Medical Classes YouTube.",
+              },
+            ].map((item) => (
+              <article
+                key={item.title}
+                className="p-3 sm:p-4 border border-[#e1ebf3] rounded-[11px] bg-gradient-to-br from-white to-[#f5faff]"
+              >
+                <div className="flex items-center gap-2 mb-1.5">
+                  <div className="w-8 h-8 rounded-[9px] bg-[#e4f3ff] grid place-items-center text-[15px] shrink-0">
+                    {item.icon}
+                  </div>
+                  <h3 className="text-[12.5px] sm:text-[14px] font-bold text-navy leading-tight">
+                    {item.title}
+                  </h3>
+                </div>
+                <p className="text-[11px] sm:text-[11.5px] leading-[1.4] text-medmuted">
+                  {item.desc}
+                </p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
