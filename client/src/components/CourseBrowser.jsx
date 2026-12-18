@@ -10,6 +10,7 @@ export default function CourseBrowser({
   selectedCourse,
   selectedSemester,
   selectedSubject,
+  openingSubject = "",
   onSelectCourse,
   onSelectSemester,
   onSelectSubject,
@@ -268,7 +269,11 @@ export default function CourseBrowser({
                         isDirectSelected ? "text-medgold" : "text-navy"
                       }`}
                     >
-                      {term.isDirectSubject ? "View Notes" : "Open"}
+                      {term.isDirectSubject
+                        ? openingSubject === term.name
+                          ? "Opening..."
+                          : "Open Note"
+                        : "Open"}
                       <ChevronRight
                         className={`w-4 h-4 ${
                           isDirectSelected ? "text-medgold" : "text-medblue"
@@ -372,7 +377,11 @@ export default function CourseBrowser({
                           isSelected ? "text-medgold" : "text-[#095591]"
                         }`}
                       >
-                        {isGroup ? "Open 5 Courses" : "View Notes"}
+                        {isGroup
+                          ? "Open 5 Courses"
+                          : openingSubject === label
+                            ? "Opening..."
+                            : "Open Note"}
                         <ChevronRight className="w-4 h-4" />
                       </span>
                     </button>

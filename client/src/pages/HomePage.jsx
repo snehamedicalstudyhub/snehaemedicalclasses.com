@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Eye,
@@ -138,6 +138,8 @@ export default function HomePage() {
     INITIAL_GALLERY_COUNT
   );
   const [activeGalleryPhoto, setActiveGalleryPhoto] = useState(null);
+  const [openingSubject, setOpeningSubject] = useState("");
+  const subjectLookupIdRef = useRef(0);
 
   useEffect(() => {
     const pending = getPendingOrder();
@@ -361,6 +363,60 @@ export default function HomePage() {
       return;
     }
     setSearchParams(new URLSearchParams(), { preventScrollReset: true });
+  }
+
+  async function handleSelectFinalSubject({ course, semester, subject, scrollToResults }) {
+    if (!subject || subject === "All") {
+      updateFilterParams({
+        ...(course ? { course } : {}),
+        ...(semester !== undefined ? { semester } : {}),
+        subject: "All",
+        q: "",
+      });
+      if (scrollToResults) {
+        scrollToNotesResults();
+      }
+      return;
+    }
+
+    const requestId = subjectLookupIdRef.current + 1;
+    subjectLookupIdRef.current = requestId;
+    setOpeningSubject(subject);
+
+    try {
+      const params = new URLSearchParams();
+      if (course && course !== "All") params.set("course", course);
+      if (semester && semester !== "All") params.set("semester", semester);
+      params.set("subject", subject);
+
+      const res = await fetch(`/api/notes?${params.toString()}`);
+      const data = await parseJsonSafe(res);
+      if (subjectLookupIdRef.current !== requestId) return;
+
+      const list = res.ok && Array.isArray(data.notes) ? data.notes : [];
+      const targetNote =
+        list.find((n) => n.noteType === "subject") || list[0] || null;
+
+      if (targetNote?.slug) {
+        setOpeningSubject("");
+        navigate(`/note/${encodeURIComponent(targetNote.slug)}`);
+        return;
+      }
+    } catch {
+      // Fall back to main notes filter below if lookup fails
+    }
+
+    if (subjectLookupIdRef.current !== requestId) return;
+    setOpeningSubject("");
+    updateFilterParams({
+      ...(course ? { course } : {}),
+      ...(semester !== undefined ? { semester } : {}),
+      subject,
+      q: "",
+    });
+    if (scrollToResults) {
+      scrollToNotesResults();
+    }
   }
 
   function scrollToNotesResults() {
@@ -595,6 +651,7 @@ export default function HomePage() {
             selectedCourse={selectedCourse}
             selectedSemester={selectedSemester}
             selectedSubject={selectedSubject}
+            openingSubject={openingSubject}
             onSelectCourse={(courseName) =>
               updateFilterParams({
                 course: courseName,
@@ -608,15 +665,14 @@ export default function HomePage() {
                 subject: "All",
               })
             }
-            onSelectSubject={(subjectName, opts = {}) => {
-              updateFilterParams({
+            onSelectSubject={(subjectName, opts = {}) =>
+              handleSelectFinalSubject({
+                course: selectedCourse,
+                semester: selectedSemester,
                 subject: subjectName,
-                q: "",
-              });
-              if (opts.scrollToResults) {
-                scrollToNotesResults();
-              }
-            }}
+                scrollToResults: opts.scrollToResults,
+              })
+            }
             onResetCourseFlow={() =>
               updateFilterParams({
                 course: "All",
@@ -652,6 +708,7 @@ export default function HomePage() {
             selectedCourse={selectedCourse}
             selectedSemester={selectedSemester}
             selectedSubject={selectedSubject}
+            openingSubject={openingSubject}
             onSelectExamCourse={(examCourseName) =>
               updateFilterParams({
                 course: examCourseName,
@@ -669,17 +726,14 @@ export default function HomePage() {
                 scrollToNotesResults();
               }
             }}
-            onSelectSubject={(subjectName, opts = {}) => {
-              updateFilterParams({
+            onSelectSubject={(subjectName, opts = {}) =>
+              handleSelectFinalSubject({
                 course: COMPETITIVE_EXAM_COURSE.name,
                 semester: "All",
                 subject: subjectName,
-                q: "",
-              });
-              if (opts.scrollToResults) {
-                scrollToNotesResults();
-              }
-            }}
+                scrollToResults: opts.scrollToResults,
+              })
+            }
             onResetExamFlow={() =>
               updateFilterParams({
                 course: "All",

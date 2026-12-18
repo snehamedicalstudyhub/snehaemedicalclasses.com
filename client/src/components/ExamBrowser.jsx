@@ -18,6 +18,7 @@ export default function ExamBrowser({
   selectedCourse,
   selectedSemester,
   selectedSubject,
+  openingSubject = "",
   onSelectExamCourse,
   onSelectBranch,
   onSelectSubject,
@@ -294,7 +295,7 @@ export default function ExamBrowser({
                         isSelected ? "text-medgold" : "text-[#0f766e]"
                       }`}
                     >
-                      View Notes
+                      {openingSubject === subjectName ? "Opening..." : "Open Note"}
                       <ChevronRight className="w-4 h-4" />
                     </span>
                   </button>
