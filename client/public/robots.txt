@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Allow: /api/notes
+Allow: /api/youtube
 Disallow: /api/
 Disallow: /admin
 
