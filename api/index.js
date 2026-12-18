@@ -15,12 +15,15 @@ const ordersRoutes = require("./routes/orders");
 const adminRoutes = require("./routes/admin");
 const youtubeRoutes = require("./routes/youtube");
 const Note = require("./models/Note");
+const { renderNoteSsrPage } = require("./routes/ssrNote");
+const { SEO_LANDING_PATHS } = require("./data/seoPaths");
 
 const app = express();
 app.set("trust proxy", 1);
 
 app.use(
   helmet({
+    contentSecurityPolicy: false,
     crossOriginResourcePolicy: false,
   })
 );
@@ -75,6 +78,7 @@ app.use("/api/notes", requireDatabase, notesRoutes);
 app.use("/api/orders", requireDatabase, ordersRoutes);
 app.use("/api/admin", requireDatabase, adminRoutes);
 app.use("/api/youtube", youtubeRoutes);
+app.get(["/note", "/note/:slug"], requireDatabase, renderNoteSsrPage);
 
 function getPublicSiteUrl() {
   const fromSite = String(process.env.SITE_URL || "").trim();
@@ -112,13 +116,11 @@ app.get("/sitemap.xml", requireDatabase, async (_req, res, next) => {
     const siteUrl = getPublicSiteUrl();
     const staticEntries = [
       { path: "/", changefreq: "daily", priority: "1.0" },
-      { path: "/courses/anm", changefreq: "weekly", priority: "0.9" },
-      { path: "/courses/gnm", changefreq: "weekly", priority: "0.9" },
-      { path: "/courses/bsc-nursing", changefreq: "weekly", priority: "0.9" },
-      { path: "/courses/pbbsc-nursing", changefreq: "weekly", priority: "0.9" },
-      { path: "/courses/msc-nursing", changefreq: "weekly", priority: "0.9" },
-      { path: "/courses/phd-nursing", changefreq: "weekly", priority: "0.9" },
-      { path: "/courses/competitive-exams", changefreq: "weekly", priority: "0.9" },
+      ...SEO_LANDING_PATHS.map((p) => ({
+        path: p,
+        changefreq: "weekly",
+        priority: p.split("/").length <= 3 ? "0.9" : "0.85",
+      })),
       { path: "/recover", changefreq: "monthly", priority: "0.7" },
       { path: "/about", changefreq: "monthly", priority: "0.7" },
       { path: "/contact", changefreq: "monthly", priority: "0.7" },
@@ -143,7 +145,7 @@ app.get("/sitemap.xml", requireDatabase, async (_req, res, next) => {
         const lastmod = lastmodDate
           ? `\n    <lastmod>${new Date(lastmodDate).toISOString().split("T")[0]}</lastmod>`
           : "";
-        return `  <url>\n    <loc>${escapeXml(`${siteUrl}/note?slug=${encodeURIComponent(n.slug)}`)}</loc>${lastmod}\n    <changefreq>weekly</changefreq>\n    <priority>0.85</priority>\n  </url>`;
+        return `  <url>\n    <loc>${escapeXml(`${siteUrl}/note/${encodeURIComponent(n.slug)}`)}</loc>${lastmod}\n    <changefreq>weekly</changefreq>\n    <priority>0.85</priority>\n  </url>`;
       }),
     ].join("\n");
 

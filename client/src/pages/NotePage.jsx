@@ -77,7 +77,7 @@ export default function NotePage() {
     const pageDesc = `${coursePart}${subjectPart}exam-oriented nursing PDF notes (${note.pageCount} pages, ₹${note.priceInr}). ${String(
       note.description || ""
     ).slice(0, 120)} Preview free sample & download instantly via UPI.`;
-    const canonicalUrl = `${window.location.origin}/note?slug=${encodeURIComponent(
+    const canonicalUrl = `${window.location.origin}/note/${encodeURIComponent(
       note.slug
     )}`;
 
@@ -279,7 +279,7 @@ export default function NotePage() {
                     return (
                       <Link
                         key={rel._id || rel.slug}
-                        to={`/note?slug=${encodeURIComponent(rel.slug)}`}
+                        to={`/note/${encodeURIComponent(rel.slug)}`}
                         className={`bg-white border-2 ${relMeta.cardBorder} rounded-xl p-4 hover:shadow-md transition-shadow flex flex-col`}
                       >
                         <div className="flex items-center justify-between gap-2 mb-1.5">

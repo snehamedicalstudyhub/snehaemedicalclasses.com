@@ -32,6 +32,10 @@ import {
   searchCurriculumShortcuts,
 } from "../utils/nursingCurriculum";
 import {
+  EXAM_SEO_ROUTES,
+  resolveSeoLandingRoute,
+} from "../utils/seoRoutes";
+import {
   clearPendingOrder,
   getPendingOrder,
   isSafeHttpUrl,
@@ -114,7 +118,7 @@ const FAQS = [
 ];
 
 export default function HomePage() {
-  const { courseSlug } = useParams();
+  const { courseSlug, subjectSlug, examSlug } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [notes, setNotes] = useState([]);
@@ -180,18 +184,39 @@ export default function HomePage() {
     };
   }, []);
 
+  const seoLandingRoute = resolveSeoLandingRoute({
+    courseSlug,
+    subjectSlug,
+    examSlug,
+  });
+
   const routeCourseDef = courseSlug
     ? [
         ...NURSING_COURSES,
         COMPETITIVE_EXAM_COURSE,
       ].find((c) => c.id === courseSlug.toLowerCase()) || null
-    : null;
+    : examSlug && seoLandingRoute
+      ? COMPETITIVE_EXAM_COURSE
+      : null;
+
+  const isSubjectOrExamLanding = Boolean(
+    seoLandingRoute && (subjectSlug || examSlug)
+  );
 
   const selectedNoteType = searchParams.get("type") || "all";
   const selectedCourse =
-    searchParams.get("course") || (routeCourseDef ? routeCourseDef.name : "All");
-  const selectedSemester = searchParams.get("semester") || "All";
-  const selectedSubject = searchParams.get("subject") || "All";
+    searchParams.get("course") ||
+    (seoLandingRoute ? seoLandingRoute.courseName : routeCourseDef ? routeCourseDef.name : "All");
+  const selectedSemester =
+    searchParams.get("semester") ||
+    (seoLandingRoute?.semesterName && seoLandingRoute.semesterName !== "All"
+      ? seoLandingRoute.semesterName
+      : "All");
+  const selectedSubject =
+    searchParams.get("subject") ||
+    (seoLandingRoute?.subjectName && seoLandingRoute.subjectName !== "All"
+      ? seoLandingRoute.subjectName
+      : "All");
   const selectedSort = searchParams.get("sort") || "newest";
   const searchQuery = searchParams.get("q") || "";
   const [searchInput, setSearchInput] = useState(searchQuery);
@@ -200,43 +225,72 @@ export default function HomePage() {
     setSearchInput(searchQuery);
   }, [searchQuery]);
 
-  // Keep page title, meta description, and canonical URL tailored when visiting a specific course URL
+  // Keep page title, meta description, keywords, and canonical URL tailored on SEO landing routes
   useEffect(() => {
-    if (!routeCourseDef) return undefined;
+    if (!seoLandingRoute && !routeCourseDef) return undefined;
     const prevTitle = document.title;
     const descEl = document.querySelector('meta[name="description"]');
     const prevDesc = descEl?.getAttribute("content") || "";
+    const keywordsEl = document.querySelector('meta[name="keywords"]');
+    const prevKeywords = keywordsEl?.getAttribute("content") || "";
     const canonicalEl = document.querySelector('link[rel="canonical"]');
     const prevCanonical = canonicalEl?.getAttribute("href") || "";
+
     const subjectPart =
-      selectedSubject !== "All" ? `${selectedSubject} – ` : "";
-    document.title = `${subjectPart}${routeCourseDef.name} PDF Notes Download | Sneha e-Medical Classes`;
-    if (descEl) {
-      descEl.setAttribute(
-        "content",
-        `Download ${routeCourseDef.name} (${routeCourseDef.displayTitle || routeCourseDef.fullName}) exam-oriented PDF notes. Preview free 2-page samples and download instantly via UPI.`
-      );
+      selectedSubject !== "All" && !subjectSlug ? `${selectedSubject} – ` : "";
+    const pageTitle = seoLandingRoute
+      ? `${subjectPart}${seoLandingRoute.title}`
+      : `${subjectPart}${routeCourseDef.name} PDF Notes Download | Sneha e-Medical Classes`;
+    const pageDesc = seoLandingRoute
+      ? seoLandingRoute.description
+      : `Download ${routeCourseDef.name} (${routeCourseDef.displayTitle || routeCourseDef.fullName}) exam-oriented PDF notes. Preview free 2-page samples and download instantly via UPI.`;
+
+    document.title = pageTitle;
+    if (descEl) descEl.setAttribute("content", pageDesc);
+    if (keywordsEl && seoLandingRoute?.keywords) {
+      keywordsEl.setAttribute("content", seoLandingRoute.keywords);
     }
-    if (canonicalEl && courseSlug) {
+    if (canonicalEl && seoLandingRoute?.path) {
+      canonicalEl.setAttribute(
+        "href",
+        `${window.location.origin}/${seoLandingRoute.path}`
+      );
+    } else if (canonicalEl && courseSlug) {
       canonicalEl.setAttribute(
         "href",
         `${window.location.origin}/courses/${encodeURIComponent(courseSlug)}`
       );
     }
+
     return () => {
       document.title = prevTitle;
       if (descEl && prevDesc) descEl.setAttribute("content", prevDesc);
+      if (keywordsEl && prevKeywords) keywordsEl.setAttribute("content", prevKeywords);
       if (canonicalEl && prevCanonical) canonicalEl.setAttribute("href", prevCanonical);
     };
-  }, [routeCourseDef, selectedSubject, courseSlug]);
+  }, [seoLandingRoute, routeCourseDef, selectedSubject, courseSlug, subjectSlug]);
+
+  // Scroll visitors arriving from Google on a dedicated subject or exam URL straight to the buyable notes
+  useEffect(() => {
+    if (!isSubjectOrExamLanding) return;
+    const timer = setTimeout(() => {
+      const el = document.getElementById("notes-results");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [isSubjectOrExamLanding, courseSlug, subjectSlug, examSlug]);
 
   function updateFilterParams(updates, { replace = false } = {}) {
-    if (
-      courseSlug &&
-      updates.course &&
-      updates.course !== routeCourseDef?.name
-    ) {
+    const switchingAwayFromLanding =
+      Boolean(courseSlug || subjectSlug || examSlug) &&
+      ((updates.course && updates.course !== selectedCourse) ||
+        (subjectSlug && updates.subject && updates.subject !== selectedSubject));
+
+    if (switchingAwayFromLanding) {
       const next = new URLSearchParams(searchParams);
+      if (selectedCourse !== "All" && !updates.course) {
+        next.set("course", selectedCourse);
+      }
       for (const [key, val] of Object.entries(updates)) {
         const str = String(val || "").trim();
         if (
@@ -295,7 +349,7 @@ export default function HomePage() {
 
   function resetAllFilters() {
     setSearchInput("");
-    if (courseSlug) {
+    if (courseSlug || subjectSlug || examSlug) {
       navigate("/");
       return;
     }
@@ -1141,7 +1195,7 @@ export default function HomePage() {
 
                   {/* Real Nursing Notes Product Image */}
                   <Link
-                    to={`/note?slug=${encodeURIComponent(note.slug)}`}
+                    to={`/note/${encodeURIComponent(note.slug)}`}
                     className="relative block h-[126px] sm:h-[134px] overflow-hidden bg-[#eaf4fc] border-b border-[#e0ecf6] group"
                   >
                     <img
@@ -1196,7 +1250,7 @@ export default function HomePage() {
 
                     <h3 className="text-[15px] font-extrabold text-navy leading-snug mb-1 line-clamp-2">
                       <Link
-                        to={`/note?slug=${encodeURIComponent(note.slug)}`}
+                        to={`/note/${encodeURIComponent(note.slug)}`}
                         className="hover:text-medblue hover:underline"
                       >
                         {note.title}
@@ -1310,6 +1364,15 @@ export default function HomePage() {
                 </a>
               );
             })}
+            {EXAM_SEO_ROUTES.map((exam) => (
+              <Link
+                key={exam.slug}
+                to={`/exams/${exam.slug}`}
+                className="px-3.5 py-2.5 border border-[#b9ece3] hover:border-[#0f766e] rounded-[9px] bg-[#f0fdfa] hover:bg-[#defaf3] text-[11.5px] font-bold text-[#0f5c56] transition-colors"
+              >
+                {exam.name} Notes
+              </Link>
+            ))}
           </div>
         </div>
       </section>

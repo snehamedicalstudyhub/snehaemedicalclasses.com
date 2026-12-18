@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { EXAM_SEO_ROUTES, getAllSeoLandingRoutes } from "../src/utils/seoRoutes.js";
 
 const distDir = path.resolve(process.cwd(), "dist");
 const indexHtmlPath = path.join(distDir, "index.html");
@@ -19,104 +20,99 @@ const BASE_URL = (
     : customDomain || envClientList[0] || DEFAULT_BASE_URL
 ).replace(/\/+$/, "");
 
-const routeMeta = {
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+const staticUtilityRoutes = {
   note: {
     title: "Nursing PDF Notes Download | Sneha e-Medical Classes",
     description:
       "Preview free 2-page sample and download exam-ready Nursing PDF notes instantly via Razorpay UPI at Sneha e-Medical Classes.",
+    keywords: "Nursing PDF notes download, Sneha e-Medical Classes",
     robots: "index, follow",
-  },
-  "courses/anm": {
-    title:
-      "ANM Nursing PDF Notes Download (Year 1 & Year 2) | Community Health Nursing, Midwifery",
-    description:
-      "Download ANM Year 1 & Year 2 PDF notes: Community Health Nursing, Health Promotion, Primary Health Care Nursing, Child Health Nursing, Midwifery, and Health Centre Management.",
-    robots: "index, follow",
-  },
-  "courses/gnm": {
-    title:
-      "GNM Nursing PDF Notes Download (Year 1, 2 & 3) | Sneha e-Medical Classes",
-    description:
-      "Download GNM Nursing PDF notes: Bio-sciences, Behavioural Sciences, Nursing Foundations, Medical-Surgical Nursing, Mental Health, Child Health, OBG, and Community Health Nursing.",
-    robots: "index, follow",
-  },
-  "courses/bsc-nursing": {
-    title:
-      "B.Sc. Nursing PDF Notes Download (Semester 1 to 7 INC Syllabus) | Sneha e-Medical Classes",
-    description:
-      "Download B.Sc. Nursing Semester I to VII PDF notes as per INC 2020 syllabus: Anatomy, Physiology, Nursing Foundations, Pharmacology, Pathology, Adult Health, Child Health, Mental Health & OBG.",
-    robots: "index, follow",
-  },
-  "courses/pbbsc-nursing": {
-    title:
-      "P.B.B.Sc. Nursing PDF Notes Download (Year 1 & Year 2) | Sneha e-Medical Classes",
-    description:
-      "Download Post Basic B.Sc. Nursing PDF notes for Year 1 & Year 2: Nursing Foundation, Nutrition, Biochemistry, Psychology, Microbiology, Maternal, Child Health & Medical-Surgical Nursing.",
-    robots: "index, follow",
-  },
-  "courses/msc-nursing": {
-    title:
-      "M.Sc. Nursing PDF Notes Download & 5 Speciality Courses | Sneha e-Medical Classes",
-    description:
-      "Download M.Sc. Nursing Year 1 & Year 2 PDF notes: Advanced Nursing Practice, Nursing Education, Research & Statistics, Nursing Management, and Speciality Courses (MSN, Child Health, Mental Health, CHN, OBG).",
-    robots: "index, follow",
-  },
-  "courses/phd-nursing": {
-    title:
-      "Ph.D. Nursing PDF Notes Download | Research Methodology, Ethics & Coursework",
-    description:
-      "Download Ph.D. Nursing PDF notes covering Research Methodology, Research Ethics and Publication, and Coursework (Quantitative Method and Computer Applications).",
-    robots: "index, follow",
-  },
-  "courses/competitive-exams": {
-    title:
-      "NORCET, UPUMS, RML, DSSSB, RRB, KGMU, SGPGI & GMCH Nursing Exam PDF Notes",
-    description:
-      "Download Competitive Nursing Officer Exam PDF notes for NORCET, UPUMS, RML, DSSSB, RRB, KGMU, SGPGI & GMCH covering all 15 Nursing subjects plus English, Maths, Reasoning & GK.",
-    robots: "index, follow",
+    h1: "Nursing PDF Notes Download",
+    subtitle: "Preview free 2-page samples and read instantly via UPI.",
   },
   recover: {
     title: "Find My Order & Re-Download PDFs | Sneha e-Medical Classes",
     description:
       "Recover your purchased nursing PDF notes using your Order ID or checkout Email and Phone number.",
+    keywords: "Recover nursing notes order, Sneha e-Medical Classes",
     robots: "index, follow",
+    h1: "Recover & Read Purchased Nursing Notes",
+    subtitle: "Enter your Order ID and Email or Phone number to open your notes.",
   },
   admin: {
     title: "Admin Dashboard | Sneha e-Medical Classes",
     description: "Private owner dashboard for managing nursing PDF notes and orders.",
+    keywords: "Admin Dashboard",
     robots: "noindex, nofollow",
+    h1: "Admin Dashboard",
+    subtitle: "Private dashboard.",
   },
   about: {
     title: "About Us | Sneha e-Medical Classes – Nursing Notes Hub",
     description:
       "Learn about Sneha e-Medical Classes and our mission to help B.Sc. Nursing, GNM, ANM, and NORCET students study smart.",
+    keywords: "About Sneha e-Medical Classes, Sneha Dixit nursing educator",
     robots: "index, follow",
+    h1: "About Sneha e-Medical Classes",
+    subtitle: "Founded by Sneha Dixit – Assistant Professor, Educator & Founder.",
   },
   contact: {
     title: "Contact Us | Sneha e-Medical Classes – Nursing Notes Hub",
     description:
       "Contact Sneha e-Medical Classes student support for nursing PDF notes, order recovery, or download help.",
+    keywords: "Contact Sneha e-Medical Classes, student support",
     robots: "index, follow",
+    h1: "Contact Sneha e-Medical Classes",
+    subtitle: "Email snehaemedicalclasses@gmail.com or WhatsApp +91 8299385628.",
   },
   "privacy-policy": {
     title: "Privacy Policy | Sneha e-Medical Classes – Nursing Notes Hub",
     description:
       "Read the Privacy Policy for Sneha e-Medical Classes – Nursing Notes Hub.",
+    keywords: "Privacy Policy Sneha e-Medical Classes",
     robots: "index, follow",
+    h1: "Privacy Policy",
+    subtitle: "Sneha e-Medical Classes – Nursing Notes Hub.",
   },
   terms: {
     title: "Terms & Conditions | Sneha e-Medical Classes – Nursing Notes Hub",
     description:
       "Read the Terms & Conditions for purchasing digital nursing PDF notes from Sneha e-Medical Classes.",
+    keywords: "Terms and Conditions Sneha e-Medical Classes",
     robots: "index, follow",
+    h1: "Terms & Conditions",
+    subtitle: "Sneha e-Medical Classes – Nursing Notes Hub.",
   },
   "refund-policy": {
     title: "Refund & Cancellation Policy | Sneha e-Medical Classes – Nursing Notes Hub",
     description:
       "Read the Refund & Cancellation Policy for instant digital PDF notes at Sneha e-Medical Classes.",
+    keywords: "Refund Policy Sneha e-Medical Classes",
     robots: "index, follow",
+    h1: "Refund & Cancellation Policy",
+    subtitle: "Sneha e-Medical Classes – Nursing Notes Hub.",
   },
 };
+
+const seoLandingRoutes = getAllSeoLandingRoutes();
+const allRoutes = [
+  ...seoLandingRoutes,
+  ...Object.entries(staticUtilityRoutes).map(([routePath, meta]) => ({
+    path: routePath,
+    ...meta,
+    terms: [],
+    subjects: [],
+  })),
+];
 
 if (!fs.existsSync(indexHtmlPath)) {
   throw new Error("dist/index.html not found after Vite build.");
@@ -128,37 +124,93 @@ if (BASE_URL !== DEFAULT_BASE_URL) {
   fs.writeFileSync(indexHtmlPath, baseHtml);
 }
 
-for (const [route, meta] of Object.entries(routeMeta)) {
-  const canonicalUrl = `${BASE_URL}/${route}`;
+function buildFallbackRootHtml(entry) {
+  const subjectsHtml =
+    Array.isArray(entry.subjects) && entry.subjects.length
+      ? `<h2>Subjects &amp; Topics Covered</h2><ul>${entry.subjects
+          .map((s) => `<li>${escapeHtml(s)}</li>`)
+          .join("")}</ul>`
+      : "";
+
+  const termsHtml =
+    Array.isArray(entry.terms) && entry.terms.length
+      ? `<p><strong>Structure:</strong> ${entry.terms.map(escapeHtml).join(" · ")}</p>`
+      : "";
+
+  const examLinksHtml =
+    entry.courseId === "competitive-exams"
+      ? `<h2>Competitive Nursing Officer Exams</h2><ul>${EXAM_SEO_ROUTES.map(
+          (ex) =>
+            `<li><a href="${escapeHtml(BASE_URL)}/exams/${escapeHtml(ex.slug)}">${escapeHtml(ex.fullTitle)} (${escapeHtml(ex.name)}) Notes</a></li>`
+        ).join("")}</ul>`
+      : "";
+
+  return `<main style="max-width:860px;margin:32px auto;padding:20px;font-family:system-ui,sans-serif;color:#12365b">
+    <nav aria-label="Breadcrumb"><a href="${escapeHtml(BASE_URL)}/">Home</a> &gt; <span>${escapeHtml(entry.h1 || entry.title)}</span></nav>
+    <h1>${escapeHtml(entry.h1 || entry.title)}</h1>
+    ${entry.subtitle ? `<p><strong>${escapeHtml(entry.subtitle)}</strong></p>` : ""}
+    <p>${escapeHtml(entry.description)}</p>
+    ${termsHtml}
+    ${subjectsHtml}
+    ${examLinksHtml}
+    <p><a href="${escapeHtml(BASE_URL)}/#notes">Browse &amp; Buy All Nursing PDF Notes</a></p>
+  </main>`;
+}
+
+for (const entry of allRoutes) {
+  const canonicalUrl = `${BASE_URL}/${entry.path}`;
+  const safeTitle = escapeHtml(entry.title);
+  const safeDesc = escapeHtml(entry.description);
+  const safeKeywords = escapeHtml(entry.keywords || "Nursing PDF notes, Sneha e-Medical Classes");
+  const safeUrl = escapeHtml(canonicalUrl);
+  const safeRobots = escapeHtml(entry.robots || "index, follow");
+  const rootHtml = buildFallbackRootHtml(entry);
+
   let routeHtml = baseHtml
-    .replace(/<title>[\s\S]*?<\/title>/, `<title>${meta.title}</title>`)
+    .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${safeTitle}</title>`)
     .replace(
       /<meta\s+name="description"\s+content="[\s\S]*?"\s*\/>/,
-      `<meta name="description" content="${meta.description}" />`
+      () => `<meta name="description" content="${safeDesc}" />`
+    )
+    .replace(
+      /<meta\s+name="keywords"\s+content="[\s\S]*?"\s*\/>/,
+      () => `<meta name="keywords" content="${safeKeywords}" />`
     )
     .replace(
       /<meta\s+property="og:title"\s+content="[\s\S]*?"\s*\/>/,
-      `<meta property="og:title" content="${meta.title}" />`
+      () => `<meta property="og:title" content="${safeTitle}" />`
     )
     .replace(
       /<meta\s+property="og:description"\s+content="[\s\S]*?"\s*\/>/,
-      `<meta property="og:description" content="${meta.description}" />`
+      () => `<meta property="og:description" content="${safeDesc}" />`
     )
     .replace(
       /<meta\s+property="og:url"\s+content="[\s\S]*?"\s*\/>/,
-      `<meta property="og:url" content="${canonicalUrl}" />`
+      () => `<meta property="og:url" content="${safeUrl}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:title"\s+content="[\s\S]*?"\s*\/>/,
+      () => `<meta name="twitter:title" content="${safeTitle}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:description"\s+content="[\s\S]*?"\s*\/>/,
+      () => `<meta name="twitter:description" content="${safeDesc}" />`
     )
     .replace(
       /<link\s+rel="canonical"\s+href="[\s\S]*?"\s*\/>/,
-      `<link rel="canonical" href="${canonicalUrl}" />\n    <meta name="robots" content="${meta.robots}" />`
+      () => `<link rel="canonical" href="${safeUrl}" />\n    <meta name="robots" content="${safeRobots}" />`
+    )
+    .replace(
+      /<div\s+id="root"\s*><\/div>/,
+      () => `<div id="root">${rootHtml}</div>`
     );
 
-  const dirPath = path.join(distDir, route);
+  const dirPath = path.join(distDir, entry.path);
   fs.mkdirSync(dirPath, { recursive: true });
   fs.writeFileSync(path.join(dirPath, "index.html"), routeHtml);
-  fs.writeFileSync(path.join(distDir, `${route}.html`), routeHtml);
+  fs.writeFileSync(path.join(distDir, `${entry.path}.html`), routeHtml);
 }
 
 console.log(
-  `Generated SEO-tailored static SPA entry pages for ${Object.keys(routeMeta).length} routes (base: ${BASE_URL}).`
+  `Generated SEO-tailored static SPA entry pages for ${allRoutes.length} routes (base: ${BASE_URL}).`
 );

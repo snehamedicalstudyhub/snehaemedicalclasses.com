@@ -75,6 +75,8 @@ export default function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/courses/:courseSlug" element={<HomePage />} />
+            <Route path="/courses/:courseSlug/:subjectSlug" element={<HomePage />} />
+            <Route path="/exams/:examSlug" element={<HomePage />} />
             <Route path="/note" element={<NotePage />} />
             <Route path="/note/:slug" element={<NotePage />} />
             <Route path="/recover" element={<RecoverOrderPage />} />

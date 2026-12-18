@@ -32,6 +32,14 @@
       "destination": { "service": "api" }
     },
     {
+      "source": "/note",
+      "destination": { "service": "api" }
+    },
+    {
+      "source": "/note/(.*)",
+      "destination": { "service": "api" }
+    },
+    {
       "source": "/api/(.*)",
       "destination": { "service": "api" }
     },

@@ -35,6 +35,8 @@ const SEARCH_ALIAS_GROUPS = [
   ["micro", "microbiology"],
   ["anat", "anatomy"],
   ["physio", "physiology"],
+  ["advance", "advanced"],
+  ["practise", "practice"],
   ["gk", "g.k", "general knowledge"],
   [
     "competitive",
