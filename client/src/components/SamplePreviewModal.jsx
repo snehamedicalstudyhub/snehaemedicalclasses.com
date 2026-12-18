@@ -289,15 +289,6 @@ export default function SamplePreviewModal({ note, onClose, onBuy }) {
                   onContextMenu={(e) => e.preventDefault()}
                   className="block max-w-full"
                 />
-                {/* Subtle View-Only Watermark */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 flex items-center justify-center"
-                >
-                  <span className="text-[#12365b]/12 font-extrabold text-[15px] sm:text-[22px] tracking-[2px] uppercase -rotate-24 text-center px-4">
-                    SNEHA E-MEDICAL CLASSES · SAMPLE PREVIEW
-                  </span>
-                </div>
                 <div className="bg-[#f7fbff] border-t border-[#e5eff8] px-3 py-1 text-[10.5px] font-bold text-medmuted text-center">
                   Sample Page {index + 1} of {pageCount}
                 </div>
