@@ -256,8 +256,24 @@ async function renderNoteSsrPage(req, res, next) {
     const canonicalUrl = `${siteUrl}/note/${encodeURIComponent(note.slug)}`;
     const coursePart = note.courseName ? `${note.courseName} ` : "";
     const subjectPart = note.subject ? `${note.subject} ` : "";
-    const pageTitle = `${note.title} – ${coursePart}PDF Notes Download | Sneha e-Medical Classes`;
-    const pageDesc = `${coursePart}${subjectPart}exam-oriented nursing PDF notes (${note.pageCount} pages, ₹${note.priceInr}). ${String(
+    const topicPart =
+      note.topicName &&
+      !String(note.title || "").toLowerCase().includes(String(note.topicName).toLowerCase())
+        ? ` (${note.topicName})`
+        : "";
+    const unitPart =
+      note.unitName &&
+      !String(note.title || "").toLowerCase().includes(String(note.unitName).toLowerCase())
+        ? ` · ${note.unitName}`
+        : "";
+    const isCompetitive = /competitive|norcet|rml|upums|kgmu|sgpgi/i.test(
+      `${note.courseName || ""} ${note.semesterOrExam || ""}`
+    );
+    const examLabel = isCompetitive
+      ? "NORCET, RML, UPUMS, KGMU, SGPGI, DSSSB, RRB, ESIC, CHO & Army Nursing "
+      : "";
+    const pageTitle = `${note.title}${topicPart}${unitPart} – ${coursePart}PDF Notes Download | Sneha e-Medical Classes`;
+    const pageDesc = `${coursePart}${subjectPart}${note.unitName ? `${note.unitName} ` : ""}${note.topicName ? `${note.topicName} ` : ""}${examLabel}exam-oriented nursing PDF notes (${note.pageCount} pages, ₹${note.priceInr}). ${String(
       note.description || ""
     ).slice(0, 140)} Preview free sample & read instantly via UPI.`;
     const keywords = buildKeywordsForNote(note);
@@ -269,10 +285,12 @@ async function renderNoteSsrPage(req, res, next) {
     const productLd = {
       "@context": "https://schema.org",
       "@type": "Product",
-      name: note.title,
-      description: note.description || pageDesc,
+      name: `${note.title}${topicPart}`,
+      description: `${note.description || pageDesc}${isCompetitive ? ` Useful for ${examLabel.trim()}.` : ""}`,
       image: ogImage,
-      category: `${note.courseName || "Nursing"} / ${note.subject || "Medical Notes"}`,
+      category: [note.courseName || "Nursing", note.semesterName, note.subject || "Medical Notes", note.unitName, note.topicName]
+        .filter(Boolean)
+        .join(" / "),
       brand: {
         "@type": "Organization",
         name: "Sneha e-Medical Classes",
@@ -308,10 +326,11 @@ async function renderNoteSsrPage(req, res, next) {
 
     const rootInnerHtml = `<main style="max-width:860px;margin:32px auto;padding:20px;font-family:system-ui,sans-serif;color:#12365b">
       <nav aria-label="Breadcrumb"><a href="${escapeHtml(siteUrl)}/">Home</a> &gt; <span>${escapeHtml(note.courseName || "Nursing Notes")}</span> &gt; <span>${escapeHtml(note.title)}</span></nav>
-      <h1>${escapeHtml(note.title)}</h1>
-      <p><strong>Course:</strong> ${escapeHtml(note.courseName || "Nursing")} ${note.semesterName ? `| <strong>Term:</strong> ${escapeHtml(note.semesterName)}` : ""} ${note.subject ? `| <strong>Subject:</strong> ${escapeHtml(note.subject)}` : ""}</p>
+      <h1>${escapeHtml(note.title)}${escapeHtml(topicPart)}</h1>
+      <p><strong>Course:</strong> ${escapeHtml(note.courseName || "Nursing")} ${note.semesterName ? `| <strong>Term:</strong> ${escapeHtml(note.semesterName)}` : note.semesterOrExam ? `| <strong>Exam / Track:</strong> ${escapeHtml(note.semesterOrExam)}` : ""} ${note.subject ? `| <strong>Subject:</strong> ${escapeHtml(note.subject)}` : ""} ${note.unitName ? `| <strong>Unit:</strong> ${escapeHtml(note.unitName)}` : ""} ${note.topicName ? `| <strong>Topic:</strong> ${escapeHtml(note.topicName)}` : ""}</p>
       <p><strong>Price:</strong> ₹${escapeHtml(note.priceInr)} | <strong>Length:</strong> ${escapeHtml(note.pageCount)} pages | Instant UPI access</p>
       <p>${escapeHtml(note.description || "")}</p>
+      ${isCompetitive ? `<p><strong>Exams Covered:</strong> NORCET, UPUMS, RML, KGMU, SGPGI, DSSSB, RRB, GMCH, ESIC, CHO &amp; Army Nursing.</p>` : ""}
       <p><a href="${escapeHtml(canonicalUrl)}">Buy &amp; Read ${escapeHtml(note.title)}</a> | <a href="${escapeHtml(siteUrl)}/">Browse All Nursing Notes</a></p>
       ${relatedLinksHtml}
     </main>`;

@@ -12,6 +12,59 @@ export function slugifySeo(text) {
     .replace(/^-+|-+$/g, "");
 }
 
+const ROMAN_TO_ARABIC = {
+  I: "1",
+  II: "2",
+  III: "3",
+  IV: "4",
+  V: "5",
+  VI: "6",
+  VII: "7",
+  VIII: "8",
+};
+
+function termToRouteSlug(termName) {
+  const clean = String(termName || "").trim();
+  const semMatch = clean.match(/^Semester\s+([IVX]+|\d+)$/i);
+  if (semMatch) {
+    const token = semMatch[1].toUpperCase();
+    return `semester-${ROMAN_TO_ARABIC[token] || token.toLowerCase()}`;
+  }
+  return slugifySeo(clean);
+}
+
+function getTermKeywords(courseName, termName, subjects) {
+  const clean = String(termName || "").trim();
+  const semMatch = clean.match(/^Semester\s+([IVX]+|\d+)$/i);
+  const yearMatch = clean.match(/^Year\s+(\d+)$/i);
+  const extra = [];
+  if (semMatch) {
+    const roman = semMatch[1].toUpperCase();
+    const num = ROMAN_TO_ARABIC[roman] || roman;
+    extra.push(
+      `${courseName} Semester ${num} notes PDF download`,
+      `${courseName} Sem ${num} notes PDF`,
+      `${courseName} ${num}th semester notes`,
+      `${courseName} Semester ${roman} syllabus notes`
+    );
+    if (num === "1") extra.push(`${courseName} 1st semester notes PDF`);
+    if (num === "2") extra.push(`${courseName} 2nd semester notes PDF`);
+    if (num === "3") extra.push(`${courseName} 3rd semester notes PDF`);
+  } else if (yearMatch) {
+    const num = yearMatch[1];
+    extra.push(
+      `${courseName} Year ${num} notes PDF download`,
+      `${courseName} ${num === "1" ? "1st" : num === "2" ? "2nd" : `${num}rd`} year notes PDF`
+    );
+  }
+  return [
+    `${courseName} ${clean} PDF notes`,
+    ...extra,
+    ...subjects.slice(0, 5),
+    "Sneha e-Medical Classes",
+  ].join(", ");
+}
+
 export const EXAM_SEO_ROUTES = [
   {
     slug: "norcet",
@@ -229,6 +282,39 @@ export function getAllSeoLandingRoutes() {
           terms: [term.name],
           subjects: term.subjects,
         });
+      }
+
+      if (
+        !term.isDirectSubject &&
+        !(course.id === "phd-nursing" && slugifySeo(term.name) === "coursework")
+      ) {
+        const termSlug =
+          course.id === "competitive-exams"
+            ? `${slugifySeo(term.name)}-subjects`
+            : termToRouteSlug(term.name);
+        if (termSlug && !seenSubjectSlugs.has(termSlug)) {
+          seenSubjectSlugs.add(termSlug);
+          const examPrefix =
+            course.id === "competitive-exams"
+              ? "NORCET, UPUMS, RML, KGMU & SGPGI "
+              : `${course.name} `;
+          const subjListPreview = term.subjects.slice(0, 6).join(", ");
+          routes.push({
+            path: `courses/${course.id}/${termSlug}`,
+            courseId: course.id,
+            courseName: course.name,
+            semesterName: term.name,
+            subjectName: "All",
+            title: `${examPrefix}${term.name} PDF Notes Download | Sneha e-Medical Classes`,
+            description: `Download ${examPrefix}${term.name} nursing PDF notes covering ${subjListPreview}${term.subjects.length > 6 ? " & more" : ""}. Preview free 2-page samples and read instantly via UPI.`,
+            keywords: getTermKeywords(course.name, term.name, term.subjects),
+            robots: "index, follow",
+            h1: `${examPrefix}${term.name} PDF Notes Download`,
+            subtitle: `${course.fullName || course.examsLabel || course.name} · ${term.subjects.length} Subjects`,
+            terms: [term.name],
+            subjects: term.subjects,
+          });
+        }
       }
 
       for (const subject of term.subjects) {

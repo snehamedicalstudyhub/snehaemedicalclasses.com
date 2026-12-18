@@ -73,10 +73,20 @@ export default function NotePage() {
 
     const coursePart = note.courseName ? `${note.courseName} ` : "";
     const subjectPart = note.subject ? `${note.subject} ` : "";
-    const pageTitle = `${note.title} – ${coursePart}PDF Notes Download | Sneha e-Medical Classes`;
-    const pageDesc = `${coursePart}${subjectPart}exam-oriented nursing PDF notes (${note.pageCount} pages, ₹${note.priceInr}). ${String(
+    const topicPart =
+      note.topicName &&
+      !String(note.title || "").toLowerCase().includes(String(note.topicName).toLowerCase())
+        ? ` (${note.topicName})`
+        : "";
+    const unitPart =
+      note.unitName &&
+      !String(note.title || "").toLowerCase().includes(String(note.unitName).toLowerCase())
+        ? ` · ${note.unitName}`
+        : "";
+    const pageTitle = `${note.title}${topicPart}${unitPart} – ${coursePart}PDF Notes Download | Sneha e-Medical Classes`;
+    const pageDesc = `${coursePart}${subjectPart}${note.unitName ? `${note.unitName} ` : ""}${note.topicName ? `${note.topicName} ` : ""}exam-oriented nursing PDF notes (${note.pageCount} pages, ₹${note.priceInr}). ${String(
       note.description || ""
-    ).slice(0, 120)} Preview free sample & download instantly via UPI.`;
+    ).slice(0, 140)} Preview free sample & read instantly via UPI.`;
     const canonicalUrl = `${window.location.origin}/note/${encodeURIComponent(
       note.slug
     )}`;

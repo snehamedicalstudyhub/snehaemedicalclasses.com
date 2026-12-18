@@ -284,7 +284,14 @@ export default function HomePage() {
     const switchingAwayFromLanding =
       Boolean(courseSlug || subjectSlug || examSlug) &&
       ((updates.course && updates.course !== selectedCourse) ||
-        (subjectSlug && updates.subject && updates.subject !== selectedSubject));
+        (seoLandingRoute?.semesterName &&
+          seoLandingRoute.semesterName !== "All" &&
+          updates.semester &&
+          updates.semester !== selectedSemester) ||
+        (seoLandingRoute?.subjectName &&
+          seoLandingRoute.subjectName !== "All" &&
+          updates.subject &&
+          updates.subject !== selectedSubject));
 
     if (switchingAwayFromLanding) {
       const next = new URLSearchParams(searchParams);
