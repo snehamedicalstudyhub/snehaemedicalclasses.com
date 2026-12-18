@@ -549,6 +549,8 @@ export default function CheckoutModal({
           paidResult?.watermark || {
             orderNumber: paidResult?.orderNumber,
             buyerName: buyerName.trim() || "Verified Student",
+            buyerEmail: buyerEmail.trim(),
+            buyerPhone: buyerPhone.trim(),
           }
         }
         onClose={() => setReaderOpen(false)}

@@ -26,12 +26,11 @@ function isValidEmail(email) {
 }
 
 function buildWatermarkMeta(order) {
-  const digits = normalizePhoneDigits(order.buyerPhone);
-  const phoneHint = digits.length >= 4 ? `••${digits.slice(-4)}` : "";
   return {
     orderNumber: order.orderNumber,
     buyerName: order.buyerName || "Verified Student",
-    phoneHint,
+    buyerEmail: order.buyerEmail || "",
+    buyerPhone: order.buyerPhone || "",
   };
 }
 

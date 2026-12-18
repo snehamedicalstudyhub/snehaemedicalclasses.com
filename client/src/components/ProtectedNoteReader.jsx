@@ -12,18 +12,18 @@ import {
   ZoomOut,
 } from "lucide-react";
 
-function drawSmallCanvasWatermark(ctx, width, height, watermarkText) {
-  if (!ctx || !watermarkText) return;
+function drawSmallCanvasWatermark(ctx, width, height, line1, line2) {
+  if (!ctx || (!line1 && !line2)) return;
   ctx.save();
   ctx.fillStyle = "rgba(18, 54, 91, 0.14)";
-  ctx.font = "600 11px Arial, Helvetica, sans-serif";
+  ctx.font = "600 10.5px Arial, Helvetica, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
   const positions = [
-    [width * 0.28, height * 0.24],
+    [width * 0.28, height * 0.23],
     [width * 0.72, height * 0.42],
-    [width * 0.28, height * 0.64],
+    [width * 0.28, height * 0.63],
     [width * 0.72, height * 0.82],
   ];
 
@@ -31,14 +31,20 @@ function drawSmallCanvasWatermark(ctx, width, height, watermarkText) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(-Math.PI / 7);
-    ctx.fillText(watermarkText, 0, 0);
+    if (line1 && line2) {
+      ctx.fillText(line1, 0, -7);
+      ctx.fillText(line2, 0, 7);
+    } else {
+      ctx.fillText(line1 || line2, 0, 0);
+    }
     ctx.restore();
   }
 
   ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(18, 54, 91, 0.22)";
-  ctx.font = "700 10px Arial, Helvetica, sans-serif";
-  ctx.fillText(watermarkText, 10, Math.max(14, height - 10));
+  ctx.fillStyle = "rgba(18, 54, 91, 0.24)";
+  ctx.font = "700 9.5px Arial, Helvetica, sans-serif";
+  const footerText = [line1, line2].filter(Boolean).join(" · ");
+  ctx.fillText(footerText, 10, Math.max(14, height - 10));
   ctx.restore();
 }
 
@@ -67,8 +73,11 @@ export default function ProtectedNoteReader({
 
   const wmOrder = watermark?.orderNumber || "PAID-ORDER";
   const wmName = watermark?.buyerName || "Verified Student";
-  const wmPhone = watermark?.phoneHint || "";
-  const watermarkLabel = [wmOrder, wmName, wmPhone].filter(Boolean).join(" · ");
+  const wmEmail = watermark?.buyerEmail || "";
+  const wmPhone = watermark?.buyerPhone || watermark?.phoneHint || "";
+  const watermarkLine1 = [wmName, wmPhone].filter(Boolean).join(" · ");
+  const watermarkLine2 = [wmEmail, wmOrder].filter(Boolean).join(" · ");
+  const watermarkLabel = [watermarkLine1, watermarkLine2].filter(Boolean).join(" | ");
 
   // Body print-lock + keyboard / visibility anti-piracy shield while reader is open
   useEffect(() => {
@@ -302,7 +311,13 @@ export default function ProtectedNoteReader({
         await task.promise;
         if (cancelled) return;
 
-        drawSmallCanvasWatermark(ctx, viewport.width, viewport.height, watermarkLabel);
+        drawSmallCanvasWatermark(
+          ctx,
+          viewport.width,
+          viewport.height,
+          watermarkLine1,
+          watermarkLine2
+        );
         renderedMetaRef.current.set(pageNum, renderKey);
       } catch {
         // Ignore cancelled/aborted page renders
@@ -443,8 +458,8 @@ export default function ProtectedNoteReader({
           </div>
         )}
 
-        <div className="text-[10.5px] font-semibold text-[#476785] hidden md:block">
-          Watermarked for {wmName} ({wmOrder})
+        <div className="text-[10.5px] font-semibold text-[#476785] hidden md:block truncate max-w-[360px]">
+          {[wmName, wmEmail, wmPhone, wmOrder].filter(Boolean).join(" · ")}
         </div>
       </div>
 
