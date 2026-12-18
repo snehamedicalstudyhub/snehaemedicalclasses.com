@@ -334,16 +334,27 @@ async function renderNoteSsrPage(req, res, next) {
           .join("")}</div>`
       : "";
 
-    const rootInnerHtml = `<main style="max-width:860px;margin:24px auto;padding:24px;border-radius:16px;background:#ffffff;border:1px solid #dce9f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#12365b;line-height:1.5;">
-      <nav aria-label="Breadcrumb" style="font-size:12.5px;color:#4b6b88;margin-bottom:10px;"><a style="color:#0c2d57;text-decoration:none;font-weight:600;" href="${escapeHtml(siteUrl)}/">Sneha e-Medical Classes</a> &rsaquo; <span>${escapeHtml(note.courseName || "Nursing Notes")}</span> &rsaquo; <span>${escapeHtml(note.title)}</span></nav>
-      <h1 style="font-size:24px;font-weight:800;color:#0c2d57;margin:0 0 8px;">${escapeHtml(note.title)}${escapeHtml(topicPart)}</h1>
-      <p style="font-size:13.5px;color:#355370;margin:6px 0;"><strong>Course:</strong> ${escapeHtml(note.courseName || "Nursing")} ${note.semesterName ? `| <strong>Term:</strong> ${escapeHtml(note.semesterName)}` : note.semesterOrExam ? `| <strong>Exam / Track:</strong> ${escapeHtml(note.semesterOrExam)}` : ""} ${note.subject ? `| <strong>Subject:</strong> ${escapeHtml(note.subject)}` : ""} ${note.unitName ? `| <strong>Unit:</strong> ${escapeHtml(note.unitName)}` : ""} ${note.topicName ? `| <strong>Topic:</strong> ${escapeHtml(note.topicName)}` : ""}</p>
-      <p style="font-size:14px;color:#15803d;font-weight:700;margin:6px 0;">Price: ₹${escapeHtml(note.priceInr)} | ${escapeHtml(note.pageCount)} pages | Instant UPI access</p>
-      <p style="font-size:14px;color:#355370;margin:8px 0;">${escapeHtml(note.description || "")}</p>
-      ${isCompetitive ? `<p style="font-size:13px;color:#0f5c56;margin:8px 0;"><strong>Exams Covered:</strong> NORCET, UPUMS, RML, KGMU, SGPGI, DSSSB, RRB, GMCH, ESIC, CHO &amp; Army Nursing.</p>` : ""}
-      <p style="margin-top:14px;"><a style="display:inline-block;padding:10px 18px;border-radius:10px;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:700;font-size:13.5px;margin-right:8px;" href="${escapeHtml(canonicalUrl)}">Buy &amp; Read ${escapeHtml(note.title)}</a><a style="display:inline-block;padding:10px 16px;border-radius:10px;background:#eef6ff;color:#0c2d57;text-decoration:none;font-weight:700;font-size:13.5px;" href="${escapeHtml(siteUrl)}/">Browse All Notes</a></p>
-      ${relatedLinksHtml}
-    </main>`;
+    const rootInnerHtml = `<div style="min-height:100vh;background:#f4f9ff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#12365b;">
+      <div style="background:#0c2d57;color:#ffffff;padding:14px 20px;border-bottom:3px solid #f59e0b;">
+        <div style="max-width:860px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div>
+            <div style="font-size:16px;font-weight:800;">Sneha E Medical Classes</div>
+            <div style="font-size:10px;letter-spacing:1.6px;color:#ffd75e;font-weight:700;text-transform:uppercase;">NURSING NOTES HUB</div>
+          </div>
+          <span style="font-size:11.5px;font-weight:700;color:#d9eeff;">Loading Note...</span>
+        </div>
+      </div>
+      <main style="max-width:860px;margin:20px auto;padding:24px;border-radius:16px;background:#ffffff;border:1px solid #dce9f5;box-shadow:0 6px 20px rgba(12,45,87,0.06);line-height:1.5;">
+        <nav aria-label="Breadcrumb" style="font-size:12.5px;color:#4b6b88;margin-bottom:10px;"><a style="color:#0c2d57;text-decoration:none;font-weight:600;" href="${escapeHtml(siteUrl)}/">Home</a> &rsaquo; <span>${escapeHtml(note.courseName || "Nursing Notes")}</span> &rsaquo; <span>${escapeHtml(note.title)}</span></nav>
+        <h1 style="font-size:24px;font-weight:800;color:#0c2d57;margin:0 0 8px;">${escapeHtml(note.title)}${escapeHtml(topicPart)}</h1>
+        <p style="font-size:13.5px;color:#355370;margin:6px 0;"><strong>Course:</strong> ${escapeHtml(note.courseName || "Nursing")} ${note.semesterName ? `| <strong>Term:</strong> ${escapeHtml(note.semesterName)}` : note.semesterOrExam ? `| <strong>Exam / Track:</strong> ${escapeHtml(note.semesterOrExam)}` : ""} ${note.subject ? `| <strong>Subject:</strong> ${escapeHtml(note.subject)}` : ""} ${note.unitName ? `| <strong>Unit:</strong> ${escapeHtml(note.unitName)}` : ""} ${note.topicName ? `| <strong>Topic:</strong> ${escapeHtml(note.topicName)}` : ""}</p>
+        <p style="font-size:14px;color:#15803d;font-weight:700;margin:6px 0;">Price: ₹${escapeHtml(note.priceInr)} | ${escapeHtml(note.pageCount)} pages | Instant UPI access</p>
+        <p style="font-size:14px;color:#355370;margin:8px 0;">${escapeHtml(note.description || "")}</p>
+        ${isCompetitive ? `<p style="font-size:13px;color:#0f5c56;margin:8px 0;"><strong>Exams Covered:</strong> NORCET, UPUMS, RML, KGMU, SGPGI, DSSSB, RRB, GMCH, ESIC, CHO &amp; Army Nursing.</p>` : ""}
+        <p style="margin-top:14px;"><a style="display:inline-block;padding:10px 18px;border-radius:10px;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:700;font-size:13.5px;margin-right:8px;" href="${escapeHtml(canonicalUrl)}">Buy &amp; Read ${escapeHtml(note.title)}</a><a style="display:inline-block;padding:10px 16px;border-radius:10px;background:#eef6ff;color:#0c2d57;text-decoration:none;font-weight:700;font-size:13.5px;" href="${escapeHtml(siteUrl)}/">Browse All Notes</a></p>
+        ${relatedLinksHtml}
+      </main>
+    </div>`;
 
     const html = injectHeadAndRoot(templateHtml, {
       title: pageTitle,

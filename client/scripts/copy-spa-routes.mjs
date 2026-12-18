@@ -126,38 +126,49 @@ if (BASE_URL !== DEFAULT_BASE_URL) {
 
 function buildFallbackRootHtml(entry) {
   const pillLinkStyle =
-    "display:inline-block;padding:6px 12px;border-radius:999px;background:#eef6ff;border:1px solid #c7e0f7;color:#0c2d57;text-decoration:none;font-size:13px;font-weight:600;margin:4px 4px 0 0;";
+    "display:inline-block;padding:5px 11px;border-radius:999px;background:#eef6ff;border:1px solid #c7e0f7;color:#0c2d57;text-decoration:none;font-size:12px;font-weight:600;margin:4px 4px 0 0;";
 
   const subjectsHtml =
     Array.isArray(entry.subjects) && entry.subjects.length
-      ? `<h2 style="font-size:16px;color:#0c2d57;margin:18px 0 8px;">Subjects &amp; Topics Covered</h2><div style="display:flex;flex-wrap:wrap;">${entry.subjects
-          .map((s) => `<span style="display:inline-block;padding:5px 10px;border-radius:8px;background:#f8fbff;border:1px solid #dce9f5;color:#244d70;font-size:12.5px;margin:3px 4px 0 0;">${escapeHtml(s)}</span>`)
+      ? `<h2 style="font-size:14px;color:#0c2d57;margin:16px 0 6px;">Subjects &amp; Topics Covered</h2><div style="display:flex;flex-wrap:wrap;">${entry.subjects
+          .map((s) => `<span style="display:inline-block;padding:4px 9px;border-radius:8px;background:#f8fbff;border:1px solid #dce9f5;color:#244d70;font-size:12px;margin:3px 4px 0 0;">${escapeHtml(s)}</span>`)
           .join("")}</div>`
       : "";
 
   const termsHtml =
     Array.isArray(entry.terms) && entry.terms.length
-      ? `<p style="font-size:13.5px;color:#355370;margin:8px 0;"><strong>Structure:</strong> ${entry.terms.map(escapeHtml).join(" · ")}</p>`
+      ? `<p style="font-size:13px;color:#355370;margin:8px 0;"><strong>Structure:</strong> ${entry.terms.map(escapeHtml).join(" · ")}</p>`
       : "";
 
   const examLinksHtml =
     entry.courseId === "competitive-exams"
-      ? `<h2 style="font-size:16px;color:#0c2d57;margin:18px 0 8px;">Competitive Nursing Officer Exams</h2><div>${EXAM_SEO_ROUTES.map(
+      ? `<h2 style="font-size:14px;color:#0c2d57;margin:16px 0 6px;">Competitive Nursing Officer Exams</h2><div>${EXAM_SEO_ROUTES.map(
           (ex) =>
-            `<a style="${pillLinkStyle}" href="${escapeHtml(BASE_URL)}/exams/${escapeHtml(ex.slug)}">${escapeHtml(ex.fullTitle)} (${escapeHtml(ex.name)}) Notes</a>`
+            `<a style="${pillLinkStyle}" href="${escapeHtml(BASE_URL)}/exams/${escapeHtml(ex.slug)}">${escapeHtml(ex.name)} Notes</a>`
         ).join("")}</div>`
       : "";
 
-  return `<main style="max-width:860px;margin:24px auto;padding:24px;border-radius:16px;background:#ffffff;border:1px solid #dce9f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#12365b;line-height:1.5;">
-    <nav aria-label="Breadcrumb" style="font-size:12.5px;color:#4b6b88;margin-bottom:10px;"><a style="color:#0c2d57;text-decoration:none;font-weight:600;" href="${escapeHtml(BASE_URL)}/">Sneha e-Medical Classes</a> &rsaquo; <span>${escapeHtml(entry.h1 || entry.title)}</span></nav>
-    <h1 style="font-size:24px;font-weight:800;color:#0c2d57;margin:0 0 8px;">${escapeHtml(entry.h1 || entry.title)}</h1>
-    ${entry.subtitle ? `<p style="font-size:14px;font-weight:600;color:#1e5794;margin:0 0 10px;">${escapeHtml(entry.subtitle)}</p>` : ""}
-    <p style="font-size:14px;color:#355370;margin:0 0 12px;">${escapeHtml(entry.description)}</p>
-    ${termsHtml}
-    ${subjectsHtml}
-    ${examLinksHtml}
-    <p style="margin-top:16px;"><a style="display:inline-block;padding:10px 18px;border-radius:10px;background:#0c2d57;color:#ffd75e;text-decoration:none;font-weight:700;font-size:13.5px;" href="${escapeHtml(BASE_URL)}/#notes">Browse &amp; Buy All Nursing PDF Notes</a></p>
-  </main>`;
+  return `<div style="min-height:100vh;background:#f4f9ff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#12365b;">
+    <div style="background:#0c2d57;color:#ffffff;padding:14px 20px;border-bottom:3px solid #f59e0b;">
+      <div style="max-width:860px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <div style="font-size:16px;font-weight:800;letter-spacing:-0.2px;">Sneha E Medical Classes</div>
+          <div style="font-size:10px;letter-spacing:1.6px;color:#ffd75e;font-weight:700;text-transform:uppercase;">NURSING NOTES HUB</div>
+        </div>
+        <span style="font-size:11.5px;font-weight:700;color:#d9eeff;">Loading Store...</span>
+      </div>
+    </div>
+    <main style="max-width:860px;margin:20px auto;padding:22px;border-radius:16px;background:#ffffff;border:1px solid #dce9f5;box-shadow:0 6px 20px rgba(12,45,87,0.06);line-height:1.5;">
+      <nav aria-label="Breadcrumb" style="font-size:12px;color:#4b6b88;margin-bottom:8px;"><a style="color:#0c2d57;text-decoration:none;font-weight:600;" href="${escapeHtml(BASE_URL)}/">Home</a> &rsaquo; <span>${escapeHtml(entry.h1 || entry.title)}</span></nav>
+      <h1 style="font-size:22px;font-weight:800;color:#0c2d57;margin:0 0 6px;">${escapeHtml(entry.h1 || entry.title)}</h1>
+      ${entry.subtitle ? `<p style="font-size:13.5px;font-weight:600;color:#1e5794;margin:0 0 8px;">${escapeHtml(entry.subtitle)}</p>` : ""}
+      <p style="font-size:13.5px;color:#355370;margin:0 0 10px;">${escapeHtml(entry.description)}</p>
+      ${termsHtml}
+      ${subjectsHtml}
+      ${examLinksHtml}
+      <p style="margin-top:16px;"><a style="display:inline-block;padding:10px 18px;border-radius:10px;background:#0c2d57;color:#ffd75e;text-decoration:none;font-weight:700;font-size:13px;" href="${escapeHtml(BASE_URL)}/#notes">Browse &amp; Buy All Nursing PDF Notes</a></p>
+    </main>
+  </div>`;
 }
 
 for (const entry of allRoutes) {
@@ -215,16 +226,16 @@ for (const entry of allRoutes) {
 }
 
 const homePillStyle =
-  "display:inline-block;padding:6px 12px;border-radius:999px;background:#eef6ff;border:1px solid #c7e0f7;color:#0c2d57;text-decoration:none;font-size:12.5px;font-weight:600;margin:4px 4px 0 0;";
+  "display:inline-block;padding:6px 12px;border-radius:999px;background:#eef6ff;border:1px solid #c7e0f7;color:#0c2d57;text-decoration:none;font-size:12px;font-weight:700;margin:4px 4px 0 0;";
 
 const homeCoursesHtml = [
-  { id: "anm", name: "ANM Nursing PDF Notes (Year 1 & Year 2)" },
-  { id: "gnm", name: "GNM Nursing PDF Notes (Year 1, Year 2 & Year 3)" },
-  { id: "bsc-nursing", name: "B.Sc. Nursing PDF Notes (Semester 1 to 7 INC Syllabus)" },
-  { id: "pbbsc-nursing", name: "P.B.B.Sc. Nursing PDF Notes (Year 1 & Year 2)" },
-  { id: "msc-nursing", name: "M.Sc. Nursing PDF Notes (Advanced Nursing Practice & 5 Specialities)" },
-  { id: "phd-nursing", name: "Ph.D. Nursing PDF Notes (Research Methodology, Ethics & Coursework)" },
-  { id: "competitive-exams", name: "Competitive Nursing Officer Exam PDF Notes" },
+  { id: "anm", name: "ANM Notes" },
+  { id: "gnm", name: "GNM Notes" },
+  { id: "bsc-nursing", name: "B.Sc. Nursing Notes" },
+  { id: "pbbsc-nursing", name: "P.B.B.Sc. Nursing Notes" },
+  { id: "msc-nursing", name: "M.Sc. Nursing Notes" },
+  { id: "phd-nursing", name: "Ph.D. Nursing Notes" },
+  { id: "competitive-exams", name: "Competitive Exam PDFs" },
 ]
   .map(
     (c) =>
@@ -234,18 +245,28 @@ const homeCoursesHtml = [
 
 const homeExamsHtml = EXAM_SEO_ROUTES.map(
   (ex) =>
-    `<a style="${homePillStyle}background:#f0fdfa;border-color:#99f6e4;color:#0f5c56;" href="${escapeHtml(BASE_URL)}/exams/${escapeHtml(ex.slug)}">${escapeHtml(ex.fullTitle)} (${escapeHtml(ex.name)}) PDF Notes</a>`
+    `<a style="${homePillStyle}background:#f0fdfa;border-color:#99f6e4;color:#0f5c56;" href="${escapeHtml(BASE_URL)}/exams/${escapeHtml(ex.slug)}">${escapeHtml(ex.name)} Notes</a>`
 ).join("");
 
-const homeFallbackRoot = `<main style="max-width:860px;margin:24px auto;padding:24px;border-radius:16px;background:#ffffff;border:1px solid #dce9f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#12365b;line-height:1.5;">
-  <h1 style="font-size:26px;font-weight:800;color:#0c2d57;margin:0 0 8px;">Sneha e-Medical Classes – Nursing Notes Hub</h1>
-  <p style="font-size:14px;color:#355370;margin:0 0 14px;">Download exam-oriented nursing PDF notes for ANM, GNM, B.Sc. Nursing, P.B.B.Sc. Nursing, M.Sc. Nursing, Ph.D. Nursing, and AIIMS NORCET, UPUMS, RML, KGMU, SGPGI, DSSSB, RRB, GMCH, ESIC, CHO &amp; Army Nursing exams. Preview free 2-page samples and read instantly via Razorpay UPI.</p>
-  <h2 style="font-size:16px;color:#0c2d57;margin:14px 0 6px;">Nursing Courses</h2>
-  <div>${homeCoursesHtml}</div>
-  <h2 style="font-size:16px;color:#0c2d57;margin:16px 0 6px;">Competitive Nursing Exams</h2>
-  <div>${homeExamsHtml}</div>
-  <p style="font-size:12.5px;color:#4b6b88;margin:16px 0 0;">Founded by Sneha Dixit – Assistant Professor, Educator &amp; Founder. Contact: snehaemedicalclasses@gmail.com | +91 8299385628.</p>
-</main>`;
+const homeFallbackRoot = `<div style="min-height:100vh;background:#f4f9ff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#12365b;">
+  <div style="background:#0c2d57;color:#ffffff;padding:14px 20px;border-bottom:3px solid #f59e0b;">
+    <div style="max-width:860px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+      <div>
+        <div style="font-size:17px;font-weight:800;">Sneha E Medical Classes</div>
+        <div style="font-size:10px;letter-spacing:1.6px;color:#ffd75e;font-weight:700;text-transform:uppercase;">NURSING NOTES HUB</div>
+      </div>
+      <span style="font-size:11.5px;font-weight:700;color:#d9eeff;">Loading Store...</span>
+    </div>
+  </div>
+  <main style="max-width:860px;margin:20px auto;padding:24px;border-radius:18px;background:radial-gradient(circle at 12% 35%, #d9efff 0%, #fffdf5 55%, #e7f6ee 100%);border:1px solid #b5d8f6;box-shadow:0 8px 24px rgba(12,45,87,0.08);text-align:center;line-height:1.5;">
+    <h1 style="font-size:24px;font-weight:800;color:#0c2d57;margin:0 0 6px;">Sneha e-Medical Classes – Nursing Notes Hub</h1>
+    <p style="font-size:13px;font-weight:700;font-style:italic;color:#1e5794;margin:0 0 12px;">Learn • Prepare • Excel</p>
+    <p style="font-size:13.5px;color:#2b4d6d;max-width:660px;margin:0 auto 16px;">Exam-oriented nursing PDF notes for ANM, GNM, B.Sc. Nursing, P.B.B.Sc. Nursing, M.Sc. Nursing, Ph.D. Nursing, and AIIMS NORCET, UPUMS, RML, KGMU, SGPGI, DSSSB, RRB, GMCH, ESIC, CHO &amp; Army Nursing exams.</p>
+    <div style="margin-bottom:14px;">${homeCoursesHtml}</div>
+    <div style="margin-bottom:14px;">${homeExamsHtml}</div>
+    <p style="font-size:12px;color:#4b6b88;margin:12px 0 0;">Sneha Dixit · Assistant Professor, Educator &amp; Founder · snehaemedicalclasses@gmail.com</p>
+  </main>
+</div>`;
 
 const enrichedHomeHtml = baseHtml.replace(
   /<!--ssr-root-->[\s\S]*?<!--\/ssr-root-->/,
