@@ -46,6 +46,8 @@ import { SOCIAL_LINKS } from "../utils/socialLinks";
 import SocialIcon from "../components/SocialIcon";
 
 const INITIAL_GALLERY_COUNT = 5;
+const INITIAL_NOTES_COUNT = 4;
+const NOTES_LOAD_STEP = 4;
 
 const GALLERY_ITEMS = [
   {
@@ -136,6 +138,9 @@ export default function HomePage() {
   const [youtubeVideos, setYoutubeVideos] = useState([]);
   const [visibleGalleryCount, setVisibleGalleryCount] = useState(
     INITIAL_GALLERY_COUNT
+  );
+  const [visibleNotesCount, setVisibleNotesCount] = useState(
+    INITIAL_NOTES_COUNT
   );
   const [activeGalleryPhoto, setActiveGalleryPhoto] = useState(null);
   const [openingSubject, setOpeningSubject] = useState("");
@@ -461,6 +466,17 @@ export default function HomePage() {
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    setVisibleNotesCount(INITIAL_NOTES_COUNT);
+  }, [
+    selectedNoteType,
+    selectedCourse,
+    selectedSemester,
+    selectedSubject,
+    selectedSort,
+    searchQuery,
+  ]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1211,12 +1227,13 @@ export default function HomePage() {
               )}
             </div>
           ) : (
-            <div
-              className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 transition-opacity ${
-                loading ? "opacity-60 pointer-events-none" : "opacity-100"
-              }`}
-            >
-              {notes.map((note) => {
+            <>
+              <div
+                className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 transition-opacity ${
+                  loading ? "opacity-60 pointer-events-none" : "opacity-100"
+                }`}
+              >
+                {notes.slice(0, visibleNotesCount).map((note) => {
                 const typeMeta = getNoteTypeMeta(note.noteType);
                 const hasSafeSample = isSafeHttpUrl(note.samplePdfUrl);
                 const hasSafeCover = isSafeHttpUrl(note.coverImageUrl);
@@ -1355,7 +1372,38 @@ export default function HomePage() {
                 </article>
                 );
               })}
-            </div>
+              </div>
+
+              {notes.length > INITIAL_NOTES_COUNT && (
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                  {visibleNotesCount < notes.length ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setVisibleNotesCount((c) =>
+                          Math.min(notes.length, c + NOTES_LOAD_STEP)
+                        )
+                      }
+                      className="bg-navy hover:bg-[#0d2846] text-white font-bold text-[13px] px-5 py-2.5 rounded-lg cursor-pointer transition-colors shadow-sm"
+                    >
+                      See More Notes ({notes.length - visibleNotesCount} more) →
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setVisibleNotesCount(INITIAL_NOTES_COUNT)}
+                      className="bg-white hover:bg-[#eaf4fb] border border-[#cfe1f0] text-navy font-bold text-[13px] px-5 py-2.5 rounded-lg cursor-pointer transition-colors shadow-xs"
+                    >
+                      Show Less Notes
+                    </button>
+                  )}
+                  <span className="text-[12px] font-bold text-medmuted">
+                    Showing {Math.min(visibleNotesCount, notes.length)} of{" "}
+                    {notes.length} notes
+                  </span>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
