@@ -217,7 +217,7 @@ export default function HeroBanner() {
             {/* Dual Navy Stitched Feature Boxes (compact 2-column on mobile) */}
             <div className="grid grid-cols-2 sm:flex items-stretch sm:items-center justify-center gap-2 sm:gap-2 mb-3 sm:mb-5">
               <a
-                href="#notes"
+                href="#course-finder"
                 className="relative sm:w-auto sm:min-w-[205px] bg-[#0e3562] hover:bg-[#09274a] text-white rounded-xl sm:rounded-2xl p-1 sm:p-1.5 shadow-[0_6px_16px_#0c2d5726] transition-transform hover:-translate-y-0.5 flex flex-col"
               >
                 <NurseCapSvg className="w-7 h-4 sm:w-9 sm:h-6 mx-auto -mt-3 sm:-mt-4 mb-0.5 drop-shadow-xs shrink-0" />
@@ -253,7 +253,7 @@ export default function HeroBanner() {
               </div>
 
               <a
-                href="#course-finder"
+                href="#competitive-exams"
                 className="relative sm:w-auto sm:min-w-[235px] bg-[#0e3562] hover:bg-[#09274a] text-white rounded-xl sm:rounded-2xl p-1 sm:p-1.5 shadow-[0_6px_16px_#0c2d5726] transition-transform hover:-translate-y-0.5 flex flex-col"
               >
                 <NurseCapSvg className="w-7 h-4 sm:w-9 sm:h-6 mx-auto -mt-3 sm:-mt-4 mb-0.5 drop-shadow-xs shrink-0" />

@@ -645,7 +645,7 @@ export default function HomePage() {
       {/* 3-STEP COURSE -> YEAR/SEMESTER -> SUBJECT BROWSER (Right below YouTube Channel) */}
       <section
         id="course-finder"
-        className="py-10 md:py-12 bg-gradient-to-br from-[#d9eeff] via-[#e4f5f7] to-[#d6ebff] border-y border-[#b5d8f6]"
+        className="scroll-mt-20 py-10 md:py-12 bg-gradient-to-br from-[#d9eeff] via-[#e4f5f7] to-[#d6ebff] border-y border-[#b5d8f6]"
       >
         <div className="wrap">
           <div className="text-center mx-auto mb-6 max-w-[720px]">
@@ -703,7 +703,7 @@ export default function HomePage() {
       {/* COMPETITIVE EXAMS PDF FINDER (NORCET, UPUMS, RML, DSSSB, RRB, KGMU, SGPGI, GMCH & Others) */}
       <section
         id="competitive-exams"
-        className="py-10 md:py-12 bg-gradient-to-br from-[#dffaf5] via-[#ecfdf9] to-[#e4f5ff] border-b border-[#9ee6d9]"
+        className="scroll-mt-20 py-10 md:py-12 bg-gradient-to-br from-[#dffaf5] via-[#ecfdf9] to-[#e4f5ff] border-b border-[#9ee6d9]"
       >
         <div className="wrap">
           <div className="text-center mx-auto mb-6 max-w-[740px]">
