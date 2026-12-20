@@ -532,7 +532,10 @@ router.post("/recover", recoverOrderLimiter, async (req, res, next) => {
       }
     }
 
-    const rawContact = identifier ?? buyerEmail ?? buyerPhone ?? (googleUser ? googleUser.email : "");
+    const rawContact =
+      [identifier, buyerEmail, buyerPhone].find(
+        (v) => typeof v === "string" && v.trim().length > 0
+      ) || (googleUser ? googleUser.email : "");
     if (typeof orderNumber !== "string" || typeof rawContact !== "string") {
       return res.status(400).json({
         error: "Please enter a valid Order ID and Email or Phone number.",

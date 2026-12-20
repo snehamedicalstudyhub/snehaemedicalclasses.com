@@ -65,7 +65,7 @@ export default function RecoverOrderPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         orderNumber: targetOrderNumber.trim(),
-        identifier: contactValue.trim(),
+        identifier: String(contactValue || activeGoogle?.email || "").trim(),
         googleCredential: activeGoogle?.credential || "",
       }),
     });
@@ -87,7 +87,10 @@ export default function RecoverOrderPage() {
     setLoading(true);
 
     try {
-      const data = await requestDownloadLink(orderNumber, identifier);
+      const contactValue = authConfig.googleAuthEnabled
+        ? googleSession?.email || ""
+        : identifier;
+      const data = await requestDownloadLink(orderNumber, contactValue);
       setResult(data);
       setReaderOpen(true);
     } catch (err) {
@@ -184,9 +187,20 @@ export default function RecoverOrderPage() {
             Find My Order &amp; <span className="text-medgold">View Notes Anytime</span>
           </h1>
           <p className="text-[#e2f2ff] text-[14px] max-w-[640px]">
-            Enter your Order ID (for example, <b>SNH-2026-A4F9C2</b>) and Email
-            or Phone—or switch to <b>Forgot Order ID?</b> to open your purchased
-            notes in the protected view-only reader anytime.
+            {authConfig.googleAuthEnabled ? (
+              <>
+                Sign in with your Google account and enter your Order ID (for
+                example, <b>SNH-2026-A4F9C2</b>)—or switch to{" "}
+                <b>Forgot Order ID?</b> to open your purchased notes in the
+                protected view-only reader anytime.
+              </>
+            ) : (
+              <>
+                Enter your Order ID (for example, <b>SNH-2026-A4F9C2</b>) and
+                Email or Phone—or switch to <b>Forgot Order ID?</b> to open your
+                purchased notes in the protected view-only reader anytime.
+              </>
+            )}
           </p>
         </div>
       </section>
@@ -306,19 +320,21 @@ export default function RecoverOrderPage() {
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-[12px] font-bold text-navy mb-1.5">
-                      Email Address or Phone Number *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={identifier}
-                      onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="e.g. you@gmail.com or 9876543210"
-                      className="w-full px-3.5 py-3 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-                    />
-                  </div>
+                  {!authConfig.googleAuthEnabled && (
+                    <div>
+                      <label className="block text-[12px] font-bold text-navy mb-1.5">
+                        Email Address or Phone Number *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={identifier}
+                        onChange={(e) => setIdentifier(e.target.value)}
+                        placeholder="e.g. you@gmail.com or 9876543210"
+                        className="w-full px-3.5 py-3 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                      />
+                    </div>
+                  )}
 
                   <button
                     type="submit"
