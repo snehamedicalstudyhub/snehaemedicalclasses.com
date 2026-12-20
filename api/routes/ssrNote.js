@@ -354,6 +354,19 @@ async function renderNoteSsrPage(req, res, next) {
         <p style="margin-top:14px;"><a style="display:inline-block;padding:10px 18px;border-radius:10px;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:700;font-size:13.5px;margin-right:8px;" href="${escapeHtml(canonicalUrl)}">Buy &amp; Read ${escapeHtml(note.title)}</a><a style="display:inline-block;padding:10px 16px;border-radius:10px;background:#eef6ff;color:#0c2d57;text-decoration:none;font-weight:700;font-size:13.5px;" href="${escapeHtml(siteUrl)}/">Browse All Notes</a></p>
         ${relatedLinksHtml}
       </main>
+      <footer style="background:#092f61;color:#e5f3ff;padding:18px 20px;margin-top:24px;font-size:12px;">
+        <div style="max-width:860px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+          <nav aria-label="Legal and support links">
+            <a style="color:#b9d9f7;text-decoration:none;margin-right:14px;" href="${escapeHtml(siteUrl)}/about">About Us</a>
+            <a style="color:#b9d9f7;text-decoration:none;margin-right:14px;" href="${escapeHtml(siteUrl)}/contact">Contact Us</a>
+            <a style="color:#b9d9f7;text-decoration:none;margin-right:14px;" href="${escapeHtml(siteUrl)}/recover">Find My Order</a>
+            <a style="color:#b9d9f7;text-decoration:none;margin-right:14px;" href="${escapeHtml(siteUrl)}/privacy-policy">Privacy Policy</a>
+            <a style="color:#b9d9f7;text-decoration:none;margin-right:14px;" href="${escapeHtml(siteUrl)}/terms">Terms &amp; Conditions</a>
+            <a style="color:#b9d9f7;text-decoration:none;" href="${escapeHtml(siteUrl)}/refund-policy">Refund Policy</a>
+          </nav>
+          <span style="color:#b9d9f7;">© 2026 Sneha e-Medical Classes</span>
+        </div>
+      </footer>
     </div>`;
 
     const html = injectHeadAndRoot(templateHtml, {
