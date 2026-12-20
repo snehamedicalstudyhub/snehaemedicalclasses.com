@@ -136,7 +136,7 @@ function buildInvoiceHtml(order, note) {
 
     <div style="background:#082d5a;color:#b9d9f7;padding:16px 28px;font-size:11px;text-align:center;">
       Sneha e-Medical Classes · Nursing Notes Hub<br />
-      Support: snehamedicalstudyhub@gmail.com · +91-94549-47065
+      Support: snehaemedicalclasses@gmail.com · +91-82993-85628
     </div>
   </div>
 </body>

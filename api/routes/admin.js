@@ -455,12 +455,23 @@ router.patch("/notes/:id", async (req, res, next) => {
 /**
  * DELETE /api/admin/notes/:id
  * Remove a note listing from MongoDB AND delete its PDF/ZIP + sample files from Backblaze B2.
+ * Guards against breaking existing buyers' Order ID access unless ?force=1 is passed.
  */
 router.delete("/notes/:id", async (req, res, next) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({ error: "Invalid note ID." });
+    }
+    const paidOrderCount = await Order.countDocuments({ noteId: id, status: "PAID" });
+    if (paidOrderCount > 0 && req.query.force !== "1") {
+      return res.status(409).json({
+        error: `Cannot delete this note because ${paidOrderCount} paid ${
+          paidOrderCount === 1 ? "order exists" : "orders exist"
+        }. Deleting it will break existing buyers' Order ID access. Use Hide instead, or pass ?force=1 to force delete.`,
+        requiresForce: true,
+        paidOrderCount,
+      });
     }
     const deleted = await Note.findByIdAndDelete(id).select("+b2FileKey +sampleB2Key");
     if (!deleted) {

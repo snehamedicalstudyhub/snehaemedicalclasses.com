@@ -461,11 +461,24 @@ export default function AdminPage() {
     setSuccessMsg("");
     setLastSavedUrl("");
     try {
-      const res = await fetch(`/api/admin/notes/${note._id}`, {
+      let res = await fetch(`/api/admin/notes/${note._id}`, {
         method: "DELETE",
         headers: { "x-admin-key": adminKey },
       });
-      const data = await parseJsonSafe(res);
+      let data = await parseJsonSafe(res);
+      if (res.status === 409 && data?.requiresForce) {
+        const forceConfirmed = window.confirm(
+          `WARNING: ${data.paidOrderCount} paid ${
+            data.paidOrderCount === 1 ? "student order exists" : "student orders exist"
+          } for "${note.title}".\n\nDeleting it will PERMANENTLY BREAK their Order ID access to read these notes.\n\nClick Cancel and use "Hide" instead, or click OK ONLY if you still want to force-delete.`
+        );
+        if (!forceConfirmed) return;
+        res = await fetch(`/api/admin/notes/${note._id}?force=1`, {
+          method: "DELETE",
+          headers: { "x-admin-key": adminKey },
+        });
+        data = await parseJsonSafe(res);
+      }
       if (!res.ok) throw new Error(data.error || "Delete failed.");
       setSuccessMsg(`Deleted "${note.title}" from catalog.`);
       if (editingId === note._id) resetForm();
