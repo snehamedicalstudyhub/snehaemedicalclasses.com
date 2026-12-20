@@ -10,6 +10,11 @@ const {
   verifyWebhookSignature,
 } = require("../config/razorpay");
 const { sendInvoiceOnce } = require("../config/mailer");
+const {
+  getGoogleClientId,
+  isGoogleAuthEnabled,
+  verifyGoogleIdToken,
+} = require("../config/googleAuth");
 const { createRateLimiter } = require("../middleware/rateLimit");
 
 const router = express.Router();
@@ -17,12 +22,127 @@ const createOrderLimiter = createRateLimiter({ windowMs: 60_000, max: 12 });
 const verifyOrderLimiter = createRateLimiter({ windowMs: 60_000, max: 20 });
 const recoverOrderLimiter = createRateLimiter({ windowMs: 60_000, max: 15 });
 
+const DISPOSABLE_EMAIL_DOMAINS = new Set([
+  "mailinator.com",
+  "tempmail.com",
+  "temp-mail.org",
+  "10minutemail.com",
+  "10minutemail.net",
+  "yopmail.com",
+  "guerrillamail.com",
+  "guerrillamail.info",
+  "sharklasers.com",
+  "trashmail.com",
+  "fakeinbox.com",
+  "getnada.com",
+  "dispostable.com",
+  "maildrop.cc",
+  "throwawaymail.com",
+  "mintemail.com",
+]);
+
+const EMAIL_TYPO_MAP = {
+  "gmal.com": "gmail.com",
+  "gmial.com": "gmail.com",
+  "gmaill.com": "gmail.com",
+  "gamil.com": "gmail.com",
+  "gnail.com": "gmail.com",
+  "gmail.con": "gmail.com",
+  "gmail.co": "gmail.com",
+  "gmail.cm": "gmail.com",
+  "gmail.om": "gmail.com",
+  "yaho.com": "yahoo.com",
+  "yahoo.con": "yahoo.com",
+  "yhoo.com": "yahoo.com",
+  "outlok.com": "outlook.com",
+  "outlook.con": "outlook.com",
+  "hotmal.com": "hotmail.com",
+  "hotmail.con": "hotmail.com",
+};
+
+const FAKE_PHONE_SEQUENCES = new Set([
+  "0123456789",
+  "1234567890",
+  "9876543210",
+  "0987654321",
+]);
+
 function normalizePhoneDigits(phone) {
   return String(phone || "").replace(/\D/g, "");
 }
 
 function isValidEmail(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email || "").trim());
+}
+
+function validateBuyerEmail(email) {
+  const clean = String(email || "").trim().toLowerCase();
+  if (clean.length > 160 || !isValidEmail(clean)) {
+    return { valid: false, error: "Please enter a valid email address." };
+  }
+  const domain = clean.split("@")[1] || "";
+  if (EMAIL_TYPO_MAP[domain]) {
+    return {
+      valid: false,
+      error: `Did you mean @${EMAIL_TYPO_MAP[domain]}? Please check your email spelling.`,
+    };
+  }
+  if (DISPOSABLE_EMAIL_DOMAINS.has(domain)) {
+    return {
+      valid: false,
+      error: "Temporary or disposable emails are not allowed. Please use your real Gmail/email address.",
+    };
+  }
+  return { valid: true, email: clean };
+}
+
+function isValidBuyerPhone(rawPhone) {
+  const clean = String(rawPhone || "").trim();
+  const digits = normalizePhoneDigits(clean);
+  if (digits.length < 10 || digits.length > 15) {
+    return {
+      valid: false,
+      error: "Please enter a valid 10-digit WhatsApp or mobile number.",
+    };
+  }
+
+  let national10 = digits;
+  if (digits.length === 12 && digits.startsWith("91")) {
+    national10 = digits.slice(2);
+  } else if (digits.length === 11 && digits.startsWith("0")) {
+    national10 = digits.slice(1);
+  }
+
+  if (national10.length === 10) {
+    const isInternationalNonIndia =
+      digits.length > 10 && !digits.startsWith("91") && !digits.startsWith("0");
+    if (!isInternationalNonIndia && !/^[6-9]\d{9}$/.test(national10)) {
+      return {
+        valid: false,
+        error: "Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9.",
+      };
+    }
+    if (/^(\d)\1{9}$/.test(national10) || FAKE_PHONE_SEQUENCES.has(national10)) {
+      return {
+        valid: false,
+        error: "Please enter your real WhatsApp / mobile number (sample numbers are not allowed).",
+      };
+    }
+  } else if (/^(\d)\1+$/.test(digits)) {
+    return {
+      valid: false,
+      error: "Please enter your real WhatsApp / mobile number.",
+    };
+  }
+
+  return { valid: true, digits, phone: clean };
+}
+
+function maskEmailHint(email) {
+  const [local, domain] = String(email || "").split("@");
+  if (!local || !domain) return "your purchase email";
+  const prefix = local.slice(0, Math.min(2, local.length));
+  return `${prefix}***@${domain}`;
 }
 
 function buildWatermarkMeta(order) {
@@ -47,37 +167,65 @@ async function generateUniqueOrderNumber() {
 }
 
 /**
+ * GET /api/orders/auth-config
+ * Tells the frontend whether Google Sign-In anti-piracy protection is enabled and exposes the public Client ID.
+ */
+router.get("/auth-config", (_req, res) => {
+  res.set("Cache-Control", "public, max-age=60, s-maxage=300");
+  return res.json({
+    googleAuthEnabled: isGoogleAuthEnabled(),
+    googleClientId: getGoogleClientId(),
+  });
+});
+
+/**
  * POST /api/orders/create
  * Create a PENDING guest order and corresponding Razorpay order.
  */
 router.post("/create", createOrderLimiter, async (req, res, next) => {
   try {
-    const { noteId, buyerName, buyerEmail, buyerPhone } = req.body || {};
+    const { noteId, buyerName, buyerEmail, buyerPhone, googleCredential } = req.body || {};
 
-    if (
-      typeof noteId !== "string" ||
-      !mongoose.Types.ObjectId.isValid(noteId) ||
-      typeof buyerName !== "string" ||
-      typeof buyerEmail !== "string" ||
-      typeof buyerPhone !== "string"
-    ) {
+    if (typeof noteId !== "string" || !mongoose.Types.ObjectId.isValid(noteId)) {
+      return res.status(400).json({ error: "Please select a valid note." });
+    }
+
+    let googleUser = null;
+    if (isGoogleAuthEnabled()) {
+      try {
+        googleUser = await verifyGoogleIdToken(googleCredential);
+      } catch (authErr) {
+        return res.status(authErr.statusCode || 401).json({ error: authErr.message });
+      }
+    }
+
+    const rawName =
+      typeof buyerName === "string" && buyerName.trim()
+        ? buyerName.trim()
+        : googleUser?.name || "";
+    const rawEmail = googleUser ? googleUser.email : buyerEmail;
+    const rawPhone = buyerPhone;
+
+    if (typeof rawName !== "string" || typeof rawEmail !== "string" || typeof rawPhone !== "string") {
       return res.status(400).json({ error: "Please enter valid checkout details." });
     }
 
-    const cleanName = buyerName.trim();
-    const cleanEmail = buyerEmail.trim().toLowerCase();
-    const cleanPhone = buyerPhone.trim();
-    const phoneDigits = normalizePhoneDigits(cleanPhone);
-
+    const cleanName = rawName.trim();
     if (cleanName.length < 2 || cleanName.length > 120) {
       return res.status(400).json({ error: "Please enter a valid full name (2–120 characters)." });
     }
-    if (cleanEmail.length > 160 || !isValidEmail(cleanEmail)) {
-      return res.status(400).json({ error: "Please enter a valid email address." });
+
+    const emailCheck = validateBuyerEmail(rawEmail);
+    if (!emailCheck.valid) {
+      return res.status(400).json({ error: emailCheck.error });
     }
-    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
-      return res.status(400).json({ error: "Please enter a valid 10-digit phone or WhatsApp number." });
+    const cleanEmail = emailCheck.email;
+
+    const phoneCheck = isValidBuyerPhone(rawPhone);
+    if (!phoneCheck.valid) {
+      return res.status(400).json({ error: phoneCheck.error });
     }
+    const cleanPhone = phoneCheck.phone;
 
     const note = await Note.findOne({ _id: noteId, isActive: true }).select("-b2FileKey");
     if (!note) {
@@ -108,6 +256,8 @@ router.post("/create", createOrderLimiter, async (req, res, next) => {
       noteId: note._id,
       buyerName: cleanName,
       buyerEmail: cleanEmail,
+      googleSub: googleUser ? googleUser.sub : "",
+      authProvider: googleUser ? "google" : "guest",
       buyerPhone: cleanPhone,
       amountInr: note.priceInr,
       razorpayOrderId: razorpayOrder.id,
@@ -366,13 +516,23 @@ router.post("/webhook", async (req, res, next) => {
 
 /**
  * POST /api/orders/recover
- * Guest re-download endpoint verifying orderNumber + buyerEmail/buyerPhone (capped at maxDownloads).
+ * Re-open purchased notes verifying orderNumber + buyerEmail/buyerPhone,
+ * plus Google account ownership when Google Sign-In is enabled (anti-piracy lock).
  */
 router.post("/recover", recoverOrderLimiter, async (req, res, next) => {
   try {
-    const { orderNumber, identifier, buyerEmail, buyerPhone } = req.body || {};
+    const { orderNumber, identifier, buyerEmail, buyerPhone, googleCredential } = req.body || {};
 
-    const rawContact = identifier ?? buyerEmail ?? buyerPhone ?? "";
+    let googleUser = null;
+    if (isGoogleAuthEnabled()) {
+      try {
+        googleUser = await verifyGoogleIdToken(googleCredential);
+      } catch (authErr) {
+        return res.status(authErr.statusCode || 401).json({ error: authErr.message });
+      }
+    }
+
+    const rawContact = identifier ?? buyerEmail ?? buyerPhone ?? (googleUser ? googleUser.email : "");
     if (typeof orderNumber !== "string" || typeof rawContact !== "string") {
       return res.status(400).json({
         error: "Please enter a valid Order ID and Email or Phone number.",
@@ -417,6 +577,26 @@ router.post("/recover", recoverOrderLimiter, async (req, res, next) => {
       });
     }
 
+    if (googleUser) {
+      const subMatches = order.googleSub && order.googleSub === googleUser.sub;
+      const emailOwnerMatches = order.buyerEmail === googleUser.email;
+      if (order.googleSub) {
+        if (!subMatches) {
+          return res.status(403).json({
+            error: `This Order ID is locked to ${maskEmailHint(
+              order.buyerEmail
+            )}. Please sign in with the exact Google account used when purchasing.`,
+          });
+        }
+      } else if (!emailOwnerMatches) {
+        return res.status(403).json({
+          error: `Please sign in with the Google account (${maskEmailHint(
+            order.buyerEmail
+          )}) linked to this order.`,
+        });
+      }
+    }
+
     const updatedOrder = await Order.findOneAndUpdate(
       {
         _id: order._id,
@@ -459,17 +639,28 @@ router.post("/recover", recoverOrderLimiter, async (req, res, next) => {
 
 /**
  * POST /api/orders/find
- * Allows guests who forgot their Order ID to look up paid orders using BOTH Email and Phone.
+ * Allows buyers who forgot their Order ID to look up paid orders using verified Google/Email and Phone.
  */
 router.post("/find", recoverOrderLimiter, async (req, res, next) => {
   try {
-    const { buyerEmail, buyerPhone } = req.body || {};
-    if (typeof buyerEmail !== "string" || typeof buyerPhone !== "string") {
+    const { buyerEmail, buyerPhone, googleCredential } = req.body || {};
+
+    let googleUser = null;
+    if (isGoogleAuthEnabled()) {
+      try {
+        googleUser = await verifyGoogleIdToken(googleCredential);
+      } catch (authErr) {
+        return res.status(authErr.statusCode || 401).json({ error: authErr.message });
+      }
+    }
+
+    const rawEmail = googleUser ? googleUser.email : buyerEmail;
+    if (typeof rawEmail !== "string" || typeof buyerPhone !== "string") {
       return res.status(400).json({
         error: "Please enter both the Email address and 10-digit Phone number used at checkout.",
       });
     }
-    const cleanEmail = buyerEmail.trim().toLowerCase().slice(0, 160);
+    const cleanEmail = rawEmail.trim().toLowerCase().slice(0, 160);
     const phoneDigits = normalizePhoneDigits(buyerPhone);
 
     if (!isValidEmail(cleanEmail) || phoneDigits.length < 10) {
@@ -478,10 +669,17 @@ router.post("/find", recoverOrderLimiter, async (req, res, next) => {
       });
     }
 
-    const candidates = await Order.find({
-      buyerEmail: cleanEmail,
-      status: "PAID",
-    })
+    const queryFilter = googleUser
+      ? {
+          status: "PAID",
+          $or: [{ googleSub: googleUser.sub }, { buyerEmail: cleanEmail }],
+        }
+      : {
+          buyerEmail: cleanEmail,
+          status: "PAID",
+        };
+
+    const candidates = await Order.find(queryFilter)
       .populate("noteId", "title subject semesterOrExam")
       .sort({ createdAt: -1 })
       .lean();

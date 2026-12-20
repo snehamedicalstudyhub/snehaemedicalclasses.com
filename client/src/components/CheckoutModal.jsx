@@ -17,7 +17,13 @@ import {
   saveOrderToLocal,
   savePendingOrder,
 } from "../utils/storage";
+import {
+  clearSavedGoogleCredential,
+  fetchGoogleAuthConfig,
+  getSavedGoogleSession,
+} from "../utils/googleAuth";
 import { getNoteTypeMeta } from "../utils/noteTypes";
+import GoogleSignInBox from "./GoogleSignInBox";
 import NoteMetaBadges from "./NoteMetaBadges";
 import ProtectedNoteReader from "./ProtectedNoteReader";
 
@@ -51,6 +57,11 @@ export default function CheckoutModal({
   const [pendingOrderInfo, setPendingOrderInfo] = useState(null);
   const [copied, setCopied] = useState(false);
   const [readerOpen, setReaderOpen] = useState(false);
+  const [authConfig, setAuthConfig] = useState({
+    googleAuthEnabled: false,
+    googleClientId: "",
+  });
+  const [googleSession, setGoogleSession] = useState(() => getSavedGoogleSession());
 
   const mountedRef = useRef(true);
   const resolvedRef = useRef(Boolean(initialPaidResult));
@@ -58,6 +69,17 @@ export default function CheckoutModal({
 
   useEffect(() => {
     mountedRef.current = true;
+    fetchGoogleAuthConfig().then((cfg) => {
+      if (mountedRef.current) {
+        setAuthConfig(cfg);
+      }
+    });
+    const existingSession = getSavedGoogleSession();
+    if (existingSession) {
+      setGoogleSession(existingSession);
+      setBuyerEmail((prev) => prev || existingSession.email);
+      setBuyerName((prev) => prev || existingSession.name);
+    }
     return () => {
       mountedRef.current = false;
     };
@@ -146,23 +168,36 @@ export default function CheckoutModal({
   async function handleCheckoutSubmit(e) {
     e.preventDefault();
     setError("");
+
+    const activeGoogle = googleSession || getSavedGoogleSession();
+    if (authConfig.googleAuthEnabled && !activeGoogle?.credential) {
+      setError("Please sign in with Google first so we can lock your notes to your verified Gmail.");
+      return;
+    }
+
     setLoading(true);
     setStatusMessage("Creating your order...");
 
     try {
+      const effectiveEmail = activeGoogle?.email || buyerEmail;
       const createRes = await fetch("/api/orders/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           noteId: note._id,
           buyerName,
-          buyerEmail,
+          buyerEmail: effectiveEmail,
           buyerPhone,
+          googleCredential: activeGoogle?.credential || "",
         }),
       });
 
       const createData = await parseJsonSafe(createRes);
       if (!createRes.ok) {
+        if (createRes.status === 401 && authConfig.googleAuthEnabled) {
+          clearSavedGoogleCredential();
+          setGoogleSession(null);
+        }
         throw new Error(createData.error || "Unable to initiate order.");
       }
 
@@ -173,7 +208,7 @@ export default function CheckoutModal({
         noteTitle: note.title,
         noteType: note.noteType || "subject",
         fileFormat: note.fileFormat || "pdf",
-        buyerEmail: buyerEmail.trim().toLowerCase(),
+        buyerEmail: effectiveEmail.trim().toLowerCase(),
         buyerPhone: buyerPhone.trim(),
         amountInr: note.priceInr,
       };
@@ -199,7 +234,7 @@ export default function CheckoutModal({
         order_id: createData.razorpayOrderId,
         prefill: {
           name: buyerName.trim(),
-          email: buyerEmail.trim(),
+          email: (activeGoogle?.email || buyerEmail).trim(),
           contact: buyerPhone.trim(),
         },
         notes: {
@@ -350,6 +385,27 @@ export default function CheckoutModal({
             )}
 
             <form onSubmit={handleCheckoutSubmit} className="space-y-2.5">
+              {authConfig.googleAuthEnabled && (
+                <GoogleSignInBox
+                  clientId={authConfig.googleClientId}
+                  session={googleSession}
+                  onAuthenticated={(session) => {
+                    setGoogleSession(session);
+                    setBuyerEmail(session.email);
+                    if (!buyerName.trim() && session.name) {
+                      setBuyerName(session.name);
+                    }
+                    setError("");
+                  }}
+                  onSignedOut={() => {
+                    setGoogleSession(null);
+                    setBuyerEmail("");
+                  }}
+                  title="Step 1: Verify Your Gmail with Google"
+                  subtitle="Your notes & Order ID stay locked to this Google account to prevent unauthorized sharing."
+                />
+              )}
+
               <div>
                 <label className="block text-[11.5px] font-bold text-navy mb-1">
                   Student Full Name *
@@ -364,19 +420,21 @@ export default function CheckoutModal({
                 />
               </div>
 
-              <div>
-                <label className="block text-[11.5px] font-bold text-navy mb-1">
-                  Email Address *
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={buyerEmail}
-                  onChange={(e) => setBuyerEmail(e.target.value)}
-                  placeholder="you@gmail.com"
-                  className="w-full px-3 py-2 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-                />
-              </div>
+              {!authConfig.googleAuthEnabled && (
+                <div>
+                  <label className="block text-[11.5px] font-bold text-navy mb-1">
+                    Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={buyerEmail}
+                    onChange={(e) => setBuyerEmail(e.target.value)}
+                    placeholder="you@gmail.com"
+                    className="w-full px-3 py-2 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block text-[11.5px] font-bold text-navy mb-1">
@@ -403,13 +461,18 @@ export default function CheckoutModal({
 
               <button
                 type="submit"
-                disabled={loading}
-                className={`w-full font-bold py-3 px-4 rounded-lg text-[13.5px] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70 ${typeMeta.buttonClass}`}
+                disabled={loading || (authConfig.googleAuthEnabled && !googleSession)}
+                className={`w-full font-bold py-3 px-4 rounded-lg text-[13.5px] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${typeMeta.buttonClass}`}
               >
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
                     {statusMessage || "Processing..."}
+                  </>
+                ) : authConfig.googleAuthEnabled && !googleSession ? (
+                  <>
+                    <Lock className="w-4 h-4" />
+                    Sign in with Google Above to Pay ₹{note.priceInr}
                   </>
                 ) : (
                   <>
@@ -450,8 +513,17 @@ export default function CheckoutModal({
             <div className="mt-4 flex items-center gap-2 text-[11px] text-medmuted bg-medpale p-2.5 rounded-lg">
               <ShieldCheck className="w-4 h-4 text-medblue shrink-0" />
               <span>
-                No account needed. Your notes unlock immediately for{" "}
-                <b>unlimited view-only reading</b> using your Order ID.
+                {authConfig.googleAuthEnabled ? (
+                  <>
+                    Anti-piracy locked to your <b>Google account</b>. Re-open
+                    anytime on Find My Order using your Order ID + Google.
+                  </>
+                ) : (
+                  <>
+                    No account needed. Your notes unlock immediately for{" "}
+                    <b>unlimited view-only reading</b> using your Order ID.
+                  </>
+                )}
               </span>
             </div>
           </>

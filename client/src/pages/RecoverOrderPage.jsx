@@ -9,7 +9,13 @@ import {
   Loader2,
   Search,
 } from "lucide-react";
+import GoogleSignInBox from "../components/GoogleSignInBox";
 import ProtectedNoteReader from "../components/ProtectedNoteReader";
+import {
+  clearSavedGoogleCredential,
+  fetchGoogleAuthConfig,
+  getSavedGoogleSession,
+} from "../utils/googleAuth";
 import {
   getSavedOrders,
   parseJsonSafe,
@@ -30,22 +36,45 @@ export default function RecoverOrderPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
+  const [authConfig, setAuthConfig] = useState({
+    googleAuthEnabled: false,
+    googleClientId: "",
+  });
+  const [googleSession, setGoogleSession] = useState(() => getSavedGoogleSession());
 
   useEffect(() => {
     setRecentOrders(getSavedOrders());
+    fetchGoogleAuthConfig().then((cfg) => setAuthConfig(cfg));
+    const existing = getSavedGoogleSession();
+    if (existing) {
+      setGoogleSession(existing);
+      setLookupEmail((prev) => prev || existing.email);
+    }
   }, []);
 
   async function requestDownloadLink(targetOrderNumber, contactValue) {
+    const activeGoogle = googleSession || getSavedGoogleSession();
+    if (authConfig.googleAuthEnabled && !activeGoogle?.credential) {
+      throw new Error(
+        "Please sign in with your Google account above to verify you are the buyer."
+      );
+    }
+
     const res = await fetch("/api/orders/recover", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         orderNumber: targetOrderNumber.trim(),
         identifier: contactValue.trim(),
+        googleCredential: activeGoogle?.credential || "",
       }),
     });
     const data = await parseJsonSafe(res);
     if (!res.ok) {
+      if (res.status === 401 && authConfig.googleAuthEnabled) {
+        clearSavedGoogleCredential();
+        setGoogleSession(null);
+      }
       throw new Error(data.error || "Unable to recover your order.");
     }
     return data;
@@ -73,6 +102,13 @@ export default function RecoverOrderPage() {
     setError("");
     setResult(null);
     setFoundOrders([]);
+
+    const activeGoogle = googleSession || getSavedGoogleSession();
+    if (authConfig.googleAuthEnabled && !activeGoogle?.credential) {
+      setError("Please sign in with your Google account above first.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -80,12 +116,17 @@ export default function RecoverOrderPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          buyerEmail: lookupEmail.trim(),
+          buyerEmail: (activeGoogle?.email || lookupEmail).trim(),
           buyerPhone: lookupPhone.trim(),
+          googleCredential: activeGoogle?.credential || "",
         }),
       });
       const data = await parseJsonSafe(res);
       if (!res.ok) {
+        if (res.status === 401 && authConfig.googleAuthEnabled) {
+          clearSavedGoogleCredential();
+          setGoogleSession(null);
+        }
         throw new Error(data.error || "No matching paid orders found.");
       }
       setFoundOrders(Array.isArray(data.orders) ? data.orders : []);
@@ -101,7 +142,8 @@ export default function RecoverOrderPage() {
     setResult(null);
     setOpeningOrder(order.orderNumber);
     try {
-      const data = await requestDownloadLink(order.orderNumber, lookupEmail);
+      const contactToUse = googleSession?.email || lookupEmail || lookupPhone;
+      const data = await requestDownloadLink(order.orderNumber, contactToUse);
       setResult(data);
       setFoundOrders((prev) =>
         prev.map((item) =>
@@ -210,6 +252,28 @@ export default function RecoverOrderPage() {
               </button>
             </div>
 
+            {authConfig.googleAuthEnabled && (
+              <div className="mb-5">
+                <GoogleSignInBox
+                  clientId={authConfig.googleClientId}
+                  session={googleSession}
+                  onAuthenticated={(session) => {
+                    setGoogleSession(session);
+                    setLookupEmail(session.email);
+                    setError("");
+                  }}
+                  onSignedOut={() => {
+                    setGoogleSession(null);
+                    setLookupEmail("");
+                    setFoundOrders([]);
+                    setResult(null);
+                  }}
+                  title="Step 1: Verify Your Google Account"
+                  subtitle="Anti-piracy protection: sign in with the exact Google account used when buying so no one else can use your Order ID."
+                />
+              </div>
+            )}
+
             {error && (
               <div className="mb-4 p-3.5 rounded-lg bg-[#fff1f4] border border-[#f8c7d4] text-[#9e1c40] text-[13px] flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -258,13 +322,18 @@ export default function RecoverOrderPage() {
 
                   <button
                     type="submit"
-                    disabled={loading}
-                    className="w-full bg-navy hover:bg-[#0d2846] text-white font-bold py-3.5 px-5 rounded-lg text-[14px] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70"
+                    disabled={loading || (authConfig.googleAuthEnabled && !googleSession)}
+                    className="w-full bg-navy hover:bg-[#0d2846] text-white font-bold py-3.5 px-5 rounded-lg text-[14px] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     {loading ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
                         Verifying Order...
+                      </>
+                    ) : authConfig.googleAuthEnabled && !googleSession ? (
+                      <>
+                        <Search className="w-4 h-4 text-medgold" />
+                        Sign in with Google Above to Verify
                       </>
                     ) : (
                       <>
@@ -281,24 +350,36 @@ export default function RecoverOrderPage() {
                   Find Orders Without Order ID
                 </h2>
                 <p className="text-[13px] text-medmuted mb-5">
-                  Enter <b>both</b> the Email address and Phone number you used
-                  when paying to view your Order IDs and download again.
+                  {authConfig.googleAuthEnabled ? (
+                    <>
+                      Sign in with your purchase Google account above and enter
+                      your <b>Phone number</b> used at checkout.
+                    </>
+                  ) : (
+                    <>
+                      Enter <b>both</b> the Email address and Phone number you
+                      used when paying to view your Order IDs and download
+                      again.
+                    </>
+                  )}
                 </p>
 
                 <form onSubmit={handleFindByEmailPhone} className="space-y-4">
-                  <div>
-                    <label className="block text-[12px] font-bold text-navy mb-1.5">
-                      Email Address Used at Checkout *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={lookupEmail}
-                      onChange={(e) => setLookupEmail(e.target.value)}
-                      placeholder="you@gmail.com"
-                      className="w-full px-3.5 py-3 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-                    />
-                  </div>
+                  {!authConfig.googleAuthEnabled && (
+                    <div>
+                      <label className="block text-[12px] font-bold text-navy mb-1.5">
+                        Email Address Used at Checkout *
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={lookupEmail}
+                        onChange={(e) => setLookupEmail(e.target.value)}
+                        placeholder="you@gmail.com"
+                        className="w-full px-3.5 py-3 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                      />
+                    </div>
+                  )}
 
                   <div>
                     <label className="block text-[12px] font-bold text-navy mb-1.5">
@@ -316,13 +397,18 @@ export default function RecoverOrderPage() {
 
                   <button
                     type="submit"
-                    disabled={loading}
-                    className="w-full bg-navy hover:bg-[#0d2846] text-white font-bold py-3.5 px-5 rounded-lg text-[14px] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70"
+                    disabled={loading || (authConfig.googleAuthEnabled && !googleSession)}
+                    className="w-full bg-navy hover:bg-[#0d2846] text-white font-bold py-3.5 px-5 rounded-lg text-[14px] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     {loading ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
                         Searching Paid Orders...
+                      </>
+                    ) : authConfig.googleAuthEnabled && !googleSession ? (
+                      <>
+                        <Search className="w-4 h-4 text-medgold" />
+                        Sign in with Google Above to Search
                       </>
                     ) : (
                       <>
