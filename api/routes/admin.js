@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 const Note = require("../models/Note");
 const Order = require("../models/Order");
 const { createPresignedUploadUrl, deleteB2Object } = require("../config/b2");
+const { notifyIndexNowForNote } = require("../config/indexNow");
 const { createRateLimiter, getClientIp } = require("../middleware/rateLimit");
 
 const router = express.Router();
@@ -309,6 +310,9 @@ router.post("/notes", async (req, res, next) => {
     });
 
     const noteObj = created.toObject();
+    if (noteObj.isActive) {
+      await notifyIndexNowForNote(noteObj.slug);
+    }
     return res.status(201).json({ note: noteObj });
   } catch (err) {
     next(err);
@@ -441,6 +445,7 @@ router.patch("/notes/:id", async (req, res, next) => {
       await deleteUnreferencedB2Keys(replacedKeys);
     }
 
+    await notifyIndexNowForNote(existing.slug);
     return res.json({ note: existing.toObject() });
   } catch (err) {
     next(err);
@@ -465,6 +470,7 @@ router.delete("/notes/:id", async (req, res, next) => {
       deleted.b2FileKey,
       deleted.sampleB2Key,
     ]);
+    await notifyIndexNowForNote(deleted.slug);
     return res.json({ deleted: true, id, deletedB2Keys });
   } catch (err) {
     next(err);

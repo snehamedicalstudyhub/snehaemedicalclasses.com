@@ -132,7 +132,7 @@ app.get("/sitemap.xml", requireDatabase, async (_req, res, next) => {
     const activeNotes = await Note.find({ isActive: true })
       .select("slug updatedAt createdAt -_id")
       .sort({ updatedAt: -1 })
-      .limit(1000)
+      .limit(5000)
       .lean();
 
     const urlsXml = [
@@ -150,7 +150,7 @@ app.get("/sitemap.xml", requireDatabase, async (_req, res, next) => {
     ].join("\n");
 
     res.set("Content-Type", "application/xml; charset=utf-8");
-    res.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+    res.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=120");
     return res.send(
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlsXml}\n</urlset>`
     );

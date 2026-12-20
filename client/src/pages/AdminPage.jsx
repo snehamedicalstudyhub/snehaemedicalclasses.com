@@ -160,6 +160,7 @@ export default function AdminPage() {
   const [uploadProgress, setUploadProgress] = useState(null);
   const [formError, setFormError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const [lastSavedUrl, setLastSavedUrl] = useState("");
 
   async function fetchAdminNotes(keyToUse) {
     setNotesLoading(true);
@@ -316,6 +317,7 @@ export default function AdminPage() {
     setSamplePdfFile(null);
     setFormError("");
     setSuccessMsg("");
+    setLastSavedUrl("");
     setActiveTab("notes");
     window.scrollTo({ top: 180, behavior: "smooth" });
   }
@@ -324,6 +326,7 @@ export default function AdminPage() {
     e.preventDefault();
     setFormError("");
     setSuccessMsg("");
+    setLastSavedUrl("");
 
     if (!editingId && !paidFile && !form.b2FileKey.trim()) {
       setFormError("Please select the full paid PDF or ZIP file from your device.");
@@ -410,9 +413,12 @@ export default function AdminPage() {
 
       setSuccessMsg(
         editingId
-          ? `"${data.note.title}" updated successfully!`
-          : `"${data.note.title}" is now live on your storefront!`
+          ? `"${data.note.title}" updated successfully & synced to /sitemap.xml!`
+          : `"${data.note.title}" is now live & automatically added to /sitemap.xml!`
       );
+      if (data.note?.slug) {
+        setLastSavedUrl(`${window.location.origin}/note/${encodeURIComponent(data.note.slug)}`);
+      }
       resetForm();
       await fetchAdminNotes(adminKey);
     } catch (err) {
@@ -427,6 +433,7 @@ export default function AdminPage() {
   async function handleToggleActive(note) {
     setFormError("");
     setSuccessMsg("");
+    setLastSavedUrl("");
     try {
       const res = await fetch(`/api/admin/notes/${note._id}`, {
         method: "PATCH",
@@ -452,6 +459,7 @@ export default function AdminPage() {
 
     setFormError("");
     setSuccessMsg("");
+    setLastSavedUrl("");
     try {
       const res = await fetch(`/api/admin/notes/${note._id}`, {
         method: "DELETE",
@@ -990,9 +998,30 @@ export default function AdminPage() {
                     )}
 
                     {successMsg && (
-                      <div className="mb-4 p-3.5 rounded-lg bg-[#f1fbf5] border border-[#bce8ce] text-medgreen text-[13px] font-bold flex items-center gap-2">
-                        <CheckCircle2 className="w-5 h-5 shrink-0" />
-                        <span>{successMsg}</span>
+                      <div className="mb-4 p-3.5 rounded-lg bg-[#f1fbf5] border border-[#bce8ce] text-medgreen text-[13px] font-bold space-y-2">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="w-5 h-5 shrink-0" />
+                          <span>{successMsg}</span>
+                        </div>
+                        {lastSavedUrl && (
+                          <div className="flex flex-wrap items-center gap-2 pl-7 text-[12px] font-semibold">
+                            <a
+                              href={lastSavedUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-medblue underline break-all"
+                            >
+                              {lastSavedUrl}
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => navigator.clipboard?.writeText(lastSavedUrl)}
+                              className="bg-white border border-[#bce8ce] text-navy px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer hover:bg-[#eaf5ff]"
+                            >
+                              Copy URL
+                            </button>
+                          </div>
+                        )}
                       </div>
                     )}
 
