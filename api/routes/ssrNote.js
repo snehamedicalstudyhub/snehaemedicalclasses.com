@@ -341,7 +341,7 @@ async function renderNoteSsrPage(req, res, next) {
             <div style="font-size:16px;font-weight:800;">Sneha E Medical Classes</div>
             <div style="font-size:10px;letter-spacing:1.6px;color:#ffd75e;font-weight:700;text-transform:uppercase;">NURSING NOTES HUB</div>
           </div>
-          <span style="font-size:11.5px;font-weight:700;color:#d9eeff;">Loading Note...</span>
+          <span style="font-size:11.5px;font-weight:700;color:#d9eeff;">Instant UPI PDF Access</span>
         </div>
       </div>
       <main style="max-width:860px;margin:20px auto;padding:24px;border-radius:16px;background:#ffffff;border:1px solid #dce9f5;box-shadow:0 6px 20px rgba(12,45,87,0.06);line-height:1.5;">

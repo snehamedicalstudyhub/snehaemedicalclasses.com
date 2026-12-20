@@ -305,6 +305,7 @@ router.get("/", notesSearchLimiter, async (req, res, next) => {
       }
     }
 
+    res.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
     res.json({ notes, facets: { courses, semesters, subjects, countsByType } });
   } catch (err) {
     next(err);
