@@ -836,7 +836,7 @@ export default function HomePage() {
               Buy Any Type of <span className="text-medpink">Notes</span>
             </h2>
             <p className="text-[#2b4d6d] leading-[1.6] text-[13px] sm:text-[14.5px]">
-              Browse &amp; buy Topic PDFs (<b>₹9–₹10</b>), Complete Units (<b>₹19–₹39</b>),
+              Browse &amp; buy Topic PDFs (<b>₹9–₹19</b>), Complete Units (<b>₹19–₹39</b>),
               Complete Subjects (<b>₹49–₹99</b>), Full Semesters (<b>Full Bundle</b>), or
               Course Bundles — preview free samples &amp; download instantly.
             </p>

@@ -514,7 +514,7 @@ export default function AdminPage() {
               Manage <span className="text-medgold">Nursing Notes</span>
             </h1>
             <p className="text-[#e2f2ff] text-[13px] max-w-[620px]">
-              Upload Topic PDFs (₹9–₹10), Complete Units (₹19–₹39), Subjects (₹49–₹99),
+              Upload Topic PDFs (₹9–₹19), Complete Units (₹19–₹39), Subjects (₹49–₹99),
               Semesters (Full Bundle), or Courses—automatically organized in secure
               cloud storage.
             </p>

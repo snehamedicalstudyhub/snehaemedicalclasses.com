@@ -4,7 +4,7 @@ export const NOTE_TYPES = [
     label: "Topic PDF",
     shortLabel: "TOPIC",
     defaultPrice: 9,
-    priceLabel: "₹9 – ₹10",
+    priceLabel: "₹9 – ₹19",
     defaultIcon: "📄",
     hexColor: "#0284c7",
     badgeBg: "bg-[#e0f2fe]",

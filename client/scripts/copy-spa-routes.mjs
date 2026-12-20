@@ -300,7 +300,7 @@ const homeFallbackRoot = `<div style="min-height:100vh;background:#f4f9ff;font-f
   <main style="max-width:860px;width:100%;margin:20px auto;padding:24px;border-radius:18px;background:radial-gradient(circle at 12% 35%, #d9efff 0%, #fffdf5 55%, #e7f6ee 100%);border:1px solid #b5d8f6;box-shadow:0 8px 24px rgba(12,45,87,0.08);text-align:center;line-height:1.5;flex:1;">
     <h1 style="font-size:24px;font-weight:800;color:#0c2d57;margin:0 0 6px;">Sneha e-Medical Classes – Nursing Notes Hub</h1>
     <p style="font-size:13px;font-weight:700;font-style:italic;color:#1e5794;margin:0 0 12px;">Learn • Prepare • Excel</p>
-    <p style="font-size:13.5px;color:#2b4d6d;max-width:660px;margin:0 auto 14px;">Exam-oriented nursing PDF notes for ANM, GNM, B.Sc. Nursing, P.B.B.Sc. Nursing, M.Sc. Nursing, Ph.D. Nursing, and AIIMS NORCET, UPUMS, RML, KGMU, SGPGI, DSSSB, RRB, GMCH, ESIC, CHO &amp; Army Nursing exams. Topic PDFs ₹9–₹10 · Unit PDFs ₹19–₹39 · Complete Subjects ₹49–₹99 · Full Bundle Semesters.</p>
+    <p style="font-size:13.5px;color:#2b4d6d;max-width:660px;margin:0 auto 14px;">Exam-oriented nursing PDF notes for ANM, GNM, B.Sc. Nursing, P.B.B.Sc. Nursing, M.Sc. Nursing, Ph.D. Nursing, and AIIMS NORCET, UPUMS, RML, KGMU, SGPGI, DSSSB, RRB, GMCH, ESIC, CHO &amp; Army Nursing exams. Topic PDFs ₹9–₹19 · Unit PDFs ₹19–₹39 · Complete Subjects ₹49–₹99 · Full Bundle Semesters.</p>
     <h2 style="font-size:14px;color:#0c2d57;margin:12px 0 4px;">Nursing Courses</h2>
     <div style="margin-bottom:12px;">${homeCoursesHtml}</div>
     <h2 style="font-size:14px;color:#0c2d57;margin:12px 0 4px;">Competitive Nursing Exams</h2>
