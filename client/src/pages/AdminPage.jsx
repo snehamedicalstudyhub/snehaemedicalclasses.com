@@ -45,7 +45,7 @@ const EMPTY_FORM = {
   subject: "",
   unitName: "",
   topicName: "",
-  priceInr: "151",
+  priceInr: "49",
   pageCount: "",
   icon: "📚",
   description: "",
@@ -514,8 +514,8 @@ export default function AdminPage() {
               Manage <span className="text-medgold">Nursing Notes</span>
             </h1>
             <p className="text-[#e2f2ff] text-[13px] max-w-[620px]">
-              Upload Topic PDFs (₹11), Complete Units (₹51), Subjects (₹151),
-              Semesters (₹799), or Courses—automatically organized in secure
+              Upload Topic PDFs (₹9–₹10), Complete Units (₹19–₹39), Subjects (₹49–₹99),
+              Semesters (Full Bundle), or Courses—automatically organized in secure
               cloud storage.
             </p>
           </div>
@@ -1052,7 +1052,7 @@ export default function AdminPage() {
                                   {t.defaultIcon} {t.label}
                                 </div>
                                 <div className="text-[12px] font-bold text-medgreen mt-1">
-                                  ₹{t.defaultPrice}
+                                  {t.priceLabel}
                                 </div>
                               </button>
                             );
@@ -1341,7 +1341,7 @@ export default function AdminPage() {
                             onChange={(e) =>
                               setForm({ ...form, priceInr: e.target.value })
                             }
-                            placeholder="e.g. 51"
+                            placeholder="e.g. 49"
                             className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
                           />
                         </div>

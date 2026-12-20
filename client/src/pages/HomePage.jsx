@@ -836,8 +836,8 @@ export default function HomePage() {
               Buy Any Type of <span className="text-medpink">Notes</span>
             </h2>
             <p className="text-[#2b4d6d] leading-[1.6] text-[13px] sm:text-[14.5px]">
-              Browse &amp; buy Topic PDFs (<b>₹11</b>), Complete Units (<b>₹51</b>),
-              Complete Subjects (<b>₹151</b>), Full Semesters (<b>₹799</b>), or
+              Browse &amp; buy Topic PDFs (<b>₹9–₹10</b>), Complete Units (<b>₹19–₹39</b>),
+              Complete Subjects (<b>₹49–₹99</b>), Full Semesters (<b>Full Bundle</b>), or
               Course Bundles — preview free samples &amp; download instantly.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mt-3 text-[10.5px] sm:text-[11.5px] font-bold">
@@ -919,9 +919,7 @@ export default function HomePage() {
                     {t.label}
                   </div>
                   <div className="text-[10.5px] sm:text-[12px] font-bold text-medgreen mt-0.5 sm:mt-1 truncate">
-                    {t.value === "course"
-                      ? "Full Bundle"
-                      : `From ₹${t.defaultPrice}`}
+                    {t.priceLabel}
                   </div>
                 </button>
               );
