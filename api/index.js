@@ -23,7 +23,56 @@ app.set("trust proxy", 1);
 
 app.use(
   helmet({
-    contentSecurityPolicy: false,
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: [
+          "'self'",
+          "https://checkout.razorpay.com",
+          "https://cdn.razorpay.com",
+          "https://accounts.google.com/gsi/client",
+        ],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com/gsi/style"],
+        imgSrc: [
+          "'self'",
+          "data:",
+          "blob:",
+          "https://i.ytimg.com",
+          "https://*.googleusercontent.com",
+          "https://*.razorpay.com",
+          "https://*.backblazeb2.com",
+        ],
+        fontSrc: ["'self'", "data:"],
+        workerSrc: ["'self'", "blob:"],
+        childSrc: [
+          "'self'",
+          "blob:",
+          "https://api.razorpay.com",
+          "https://checkout.razorpay.com",
+          "https://accounts.google.com/gsi/",
+        ],
+        frameSrc: [
+          "https://api.razorpay.com",
+          "https://checkout.razorpay.com",
+          "https://accounts.google.com/gsi/",
+        ],
+        connectSrc: [
+          "'self'",
+          "https://*.backblazeb2.com",
+          "https://api.razorpay.com",
+          "https://lumberjack.razorpay.com",
+          "https://lumberjack-cx.razorpay.com",
+          "https://checkout.razorpay.com",
+          "https://accounts.google.com/gsi/",
+          "https://oauth2.googleapis.com",
+        ],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'", "https://api.razorpay.com", "https://checkout.razorpay.com"],
+        frameAncestors: ["'none'"],
+        upgradeInsecureRequests: [],
+      },
+    },
     crossOriginResourcePolicy: false,
     crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
   })
