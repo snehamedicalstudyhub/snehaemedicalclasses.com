@@ -21,6 +21,40 @@ const router = express.Router();
 const createOrderLimiter = createRateLimiter({ windowMs: 60_000, max: 12 });
 const verifyOrderLimiter = createRateLimiter({ windowMs: 60_000, max: 20 });
 const recoverOrderLimiter = createRateLimiter({ windowMs: 60_000, max: 15 });
+const CHECKOUT_CLAIM_GRACE_MS = 30 * 60 * 1000;
+
+router.use((req, res, next) => {
+  if (req.path !== "/auth-config") {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.set("Pragma", "no-cache");
+  }
+  next();
+});
+
+async function enforceOrderCheckoutOwnership(existingOrder, googleCredential) {
+  if (!isGoogleAuthEnabled() || !existingOrder?.googleSub) {
+    return;
+  }
+  if (typeof googleCredential === "string" && googleCredential.trim().length > 0) {
+    const googleUser = await verifyGoogleIdToken(googleCredential);
+    if (googleUser.sub !== existingOrder.googleSub) {
+      const err = new Error(
+        "This order belongs to a different Google account. Please sign in with your purchase Google account on Find My Order."
+      );
+      err.statusCode = 403;
+      throw err;
+    }
+    return;
+  }
+  const ageMs = Date.now() - new Date(existingOrder.createdAt || 0).getTime();
+  if (existingOrder.status === "PAID" && ageMs > CHECKOUT_CLAIM_GRACE_MS) {
+    const err = new Error(
+      "Your checkout unlock window expired. Please sign in with Google on Find My Order to open your notes."
+    );
+    err.statusCode = 403;
+    throw err;
+  }
+}
 
 const DISPOSABLE_EMAIL_DOMAINS = new Set([
   "mailinator.com",
@@ -285,7 +319,12 @@ router.post("/create", createOrderLimiter, async (req, res, next) => {
  */
 router.post("/verify", verifyOrderLimiter, async (req, res, next) => {
   try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
+    const {
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+      googleCredential,
+    } = req.body || {};
 
     if (
       typeof razorpay_order_id !== "string" ||
@@ -311,6 +350,12 @@ router.post("/verify", verifyOrderLimiter, async (req, res, next) => {
     const existingOrder = await Order.findOne({ razorpayOrderId: razorpay_order_id.trim() });
     if (!existingOrder) {
       return res.status(404).json({ error: "Order not found for this payment." });
+    }
+
+    try {
+      await enforceOrderCheckoutOwnership(existingOrder, googleCredential);
+    } catch (authErr) {
+      return res.status(authErr.statusCode || 403).json({ error: authErr.message });
     }
 
     const note = await Note.findById(existingOrder.noteId).select("+b2FileKey");
@@ -361,7 +406,7 @@ router.post("/verify", verifyOrderLimiter, async (req, res, next) => {
  */
 router.post("/claim", verifyOrderLimiter, async (req, res, next) => {
   try {
-    const { orderNumber, razorpayOrderId } = req.body || {};
+    const { orderNumber, razorpayOrderId, googleCredential } = req.body || {};
 
     if (
       typeof orderNumber !== "string" ||
@@ -382,6 +427,12 @@ router.post("/claim", verifyOrderLimiter, async (req, res, next) => {
 
     if (!existingOrder) {
       return res.status(404).json({ error: "Order not found." });
+    }
+
+    try {
+      await enforceOrderCheckoutOwnership(existingOrder, googleCredential);
+    } catch (authErr) {
+      return res.status(authErr.statusCode || 403).json({ error: authErr.message });
     }
 
     let isPaid = existingOrder.status === "PAID";

@@ -134,12 +134,14 @@ export default function CheckoutModal({
     for (let i = 0; i < attempts; i += 1) {
       if (!mountedRef.current || resolvedRef.current) return true;
       try {
+        const activeGoogle = googleSession || getSavedGoogleSession();
         const res = await fetch("/api/orders/claim", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             orderNumber: info.orderNumber,
             razorpayOrderId: info.razorpayOrderId,
+            googleCredential: activeGoogle?.credential || "",
           }),
         });
         const data = await parseJsonSafe(res);
@@ -266,6 +268,7 @@ export default function CheckoutModal({
             setLoading(true);
             setStatusMessage("Verifying payment & unlocking file...");
 
+            const activeGoogle = googleSession || getSavedGoogleSession();
             const verifyRes = await fetch("/api/orders/verify", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -273,6 +276,7 @@ export default function CheckoutModal({
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
+                googleCredential: activeGoogle?.credential || "",
               }),
             });
 

@@ -149,6 +149,11 @@ function buildSemesterOrExamLabel({ semesterOrExam, courseName, semesterName }) 
   return parts.join(" · ") || "";
 }
 
+router.use((_req, res, next) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  res.set("Pragma", "no-cache");
+  next();
+});
 router.use(adminLimiter, requireAdmin);
 
 /**

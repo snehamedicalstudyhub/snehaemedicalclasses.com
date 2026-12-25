@@ -18,6 +18,7 @@ import CourseBrowser from "../components/CourseBrowser";
 import ExamBrowser from "../components/ExamBrowser";
 import HeroBanner from "../components/HeroBanner";
 import WelcomeNoticeModal from "../components/WelcomeNoticeModal";
+import { getSavedGoogleSession } from "../utils/googleAuth";
 import {
   NOTE_TYPES,
   formatMetadataLabel,
@@ -151,12 +152,14 @@ export default function HomePage() {
     if (!pending) return;
 
     let cancelled = false;
+    const activeGoogle = getSavedGoogleSession();
     fetch("/api/orders/claim", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         orderNumber: pending.orderNumber,
         razorpayOrderId: pending.razorpayOrderId,
+        googleCredential: activeGoogle?.credential || "",
       }),
     })
       .then(async (res) => ({ ok: res.ok, data: await parseJsonSafe(res) }))

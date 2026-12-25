@@ -12,8 +12,8 @@ import {
 } from "lucide-react";
 import PdfLoadingProgress from "./PdfLoadingProgress";
 
-function drawSmallCanvasWatermark(ctx, width, height, line1, line2) {
-  if (!ctx || (!line1 && !line2)) return;
+function drawSmallCanvasWatermark(ctx, width, height, line1, line2, orderCode = "") {
+  if (!ctx || (!line1 && !line2 && !orderCode)) return;
   ctx.save();
   ctx.fillStyle = "rgba(18, 54, 91, 0.14)";
   ctx.font = "600 10.5px Arial, Helvetica, sans-serif";
@@ -43,7 +43,7 @@ function drawSmallCanvasWatermark(ctx, width, height, line1, line2) {
   ctx.textAlign = "left";
   ctx.fillStyle = "rgba(18, 54, 91, 0.24)";
   ctx.font = "700 9.5px Arial, Helvetica, sans-serif";
-  const footerText = [line1, line2].filter(Boolean).join(" · ");
+  const footerText = [orderCode, line1, line2].filter(Boolean).join(" · ");
   ctx.fillText(footerText, 10, Math.max(14, height - 10));
   ctx.restore();
 }
@@ -90,7 +90,15 @@ export default function ProtectedNoteReader({
 
     const onKeyDown = (e) => {
       const key = String(e.key || "").toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && (key === "s" || key === "p" || key === "u")) {
+      const ctrlOrCmd = e.ctrlKey || e.metaKey;
+      const isDevToolsShortcut =
+        e.key === "F12" ||
+        (ctrlOrCmd && e.shiftKey && (key === "i" || key === "j" || key === "c")) ||
+        (e.metaKey && e.altKey && (key === "i" || key === "j" || key === "c"));
+      const isSavePrintCopy =
+        ctrlOrCmd && (key === "s" || key === "p" || key === "u" || key === "c" || key === "a");
+
+      if (isDevToolsShortcut || isSavePrintCopy) {
         e.preventDefault();
         e.stopPropagation();
       }
@@ -99,6 +107,8 @@ export default function ProtectedNoteReader({
       }
     };
 
+    const onBeforePrint = () => setPrivacyPaused(true);
+    const onDragStart = (e) => e.preventDefault();
     const onVisibilityChange = () => {
       if (document.hidden) setPrivacyPaused(true);
     };
@@ -107,6 +117,8 @@ export default function ProtectedNoteReader({
     const onWindowFocus = () => setPrivacyPaused(false);
 
     window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("beforeprint", onBeforePrint);
+    document.addEventListener("dragstart", onDragStart, true);
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("blur", onWindowBlur);
     window.addEventListener("focus", onWindowFocus);
@@ -114,6 +126,8 @@ export default function ProtectedNoteReader({
     return () => {
       document.body.classList.remove("protected-reader-open");
       window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("beforeprint", onBeforePrint);
+      document.removeEventListener("dragstart", onDragStart, true);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("blur", onWindowBlur);
       window.removeEventListener("focus", onWindowFocus);
@@ -271,7 +285,11 @@ export default function ProtectedNoteReader({
         setLoading(false);
       } catch (err) {
         if (!cancelled) {
-          setError(err.message || "Unable to open notes reader. Please try again.");
+          const rawMsg = String(err?.message || "");
+          const friendlyError = /403|expired|unexpected server response/i.test(rawMsg)
+            ? "Your 15-minute viewing session expired. Re-open with your Order ID on Find My Order to refresh secure access."
+            : rawMsg || "Unable to open notes reader. Please try again.";
+          setError(friendlyError);
           setLoading(false);
         }
       } finally {
@@ -402,7 +420,8 @@ export default function ProtectedNoteReader({
           viewport.width,
           viewport.height,
           watermarkLine1,
-          watermarkLine2
+          watermarkLine2,
+          wmOrder
         );
         renderedMetaRef.current.set(pageNum, renderKey);
       } catch {

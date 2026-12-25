@@ -27,6 +27,21 @@ export default function SamplePreviewModal({ note, onClose, onBuy }) {
   useEffect(() => {
     if (!note) return undefined;
 
+    document.body.classList.add("protected-reader-open");
+    const onKeyDown = (e) => {
+      const key = String(e.key || "").toLowerCase();
+      const ctrlOrCmd = e.ctrlKey || e.metaKey;
+      if (
+        e.key === "F12" ||
+        (ctrlOrCmd && (key === "s" || key === "p" || key === "u")) ||
+        (ctrlOrCmd && e.shiftKey && (key === "i" || key === "j" || key === "c"))
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+
     let cancelled = false;
     let hasExactTotal = false;
     setLoading(true);
@@ -112,6 +127,8 @@ export default function SamplePreviewModal({ note, onClose, onBuy }) {
 
     return () => {
       cancelled = true;
+      document.body.classList.remove("protected-reader-open");
+      window.removeEventListener("keydown", onKeyDown, true);
       clearInterval(fallbackTimer);
       pdfDocRef.current?.destroy?.();
       pdfDocRef.current = null;

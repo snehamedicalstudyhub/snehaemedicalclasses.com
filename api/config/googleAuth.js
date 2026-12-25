@@ -40,6 +40,7 @@ async function fetchGooglePublicKeys(forceRefresh = false) {
 
   const res = await fetch(GOOGLE_JWKS_URL, {
     headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(5000),
   });
   if (!res.ok) {
     throw new Error(`Failed to fetch Google signing keys (HTTP ${res.status}).`);
