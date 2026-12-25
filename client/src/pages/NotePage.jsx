@@ -219,10 +219,17 @@ export default function NotePage() {
                 <NoteMetaBadges note={note} className="mb-5 pb-4 border-b border-[#e5eff8]" />
 
                 <div className="mb-6">
-                  <h2 className="text-[11px] font-bold uppercase tracking-wider text-medblue mb-2">
-                    Syllabus &amp; What&apos;s Included
-                  </h2>
-                  <div className="p-4 rounded-xl bg-[#f8fbff] border border-[#dce9f5] text-[14px] leading-relaxed text-[#2c4760] whitespace-pre-line">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <h2 className="text-[11px] font-bold uppercase tracking-wider text-medblue">
+                      Syllabus &amp; What&apos;s Included
+                    </h2>
+                    {note.description && note.description.length > 240 && (
+                      <span className="text-[10.5px] font-semibold text-medmuted">
+                        Scroll up / down to read full details ↓
+                      </span>
+                    )}
+                  </div>
+                  <div className="p-4 rounded-xl bg-[#f8fbff] border border-[#dce9f5] text-[14px] leading-relaxed text-[#2c4760] whitespace-pre-line break-words max-h-[260px] sm:max-h-[340px] overflow-y-auto overscroll-contain">
                     {note.description}
                   </div>
                 </div>

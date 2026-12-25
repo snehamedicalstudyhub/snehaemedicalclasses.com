@@ -1546,18 +1546,23 @@ export default function AdminPage() {
                       </div>
 
                       <div>
-                        <label className="block text-[12px] font-bold text-navy mb-1">
-                          Short Description (shown in checkout details) *
-                        </label>
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <label className="block text-[12px] font-bold text-navy">
+                            Description &amp; Syllabus (scrollable in Details, Product Page &amp; Checkout) *
+                          </label>
+                          <span className="text-[11px] text-medmuted">
+                            {form.description.length.toLocaleString("en-IN")} chars
+                          </span>
+                        </div>
                         <textarea
-                          rows={3}
+                          rows={6}
                           required
                           value={form.description}
                           onChange={(e) =>
                             setForm({ ...form, description: e.target.value })
                           }
-                          placeholder="Enter short description, syllabus, or topics included in this file..."
-                          className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                          placeholder="Enter full syllabus, unit topics, exam focus, and details included in this file..."
+                          className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] leading-relaxed focus:outline-none focus:border-medblue resize-y overflow-y-auto max-h-[340px]"
                         />
                       </div>
 

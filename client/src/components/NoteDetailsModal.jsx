@@ -68,10 +68,17 @@ export default function NoteDetailsModal({ note, onClose, onBuy, onPreviewSample
         <NoteMetaBadges note={note} className="mb-4 pb-3 border-b border-[#e5eff8]" />
 
         <div className="mb-5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-medblue mb-1.5">
-            Description
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-medblue">
+              Description &amp; Syllabus
+            </span>
+            {note.description && note.description.length > 180 && (
+              <span className="text-[10px] font-semibold text-medmuted">
+                Scroll up / down ↓
+              </span>
+            )}
           </div>
-          <div className="p-3.5 rounded-xl bg-[#f8fbff] border border-[#dce9f5] text-[13px] leading-relaxed text-[#2c4760] whitespace-pre-line">
+          <div className="p-3.5 rounded-xl bg-[#f8fbff] border border-[#dce9f5] text-[13px] leading-relaxed text-[#2c4760] whitespace-pre-line break-words max-h-[220px] sm:max-h-[260px] overflow-y-auto overscroll-contain">
             {note.description || "No description provided."}
           </div>
         </div>

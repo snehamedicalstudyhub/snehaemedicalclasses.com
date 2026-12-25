@@ -373,7 +373,7 @@ export default function CheckoutModal({
             <NoteMetaBadges note={note} className="mb-2.5" />
 
             {note.description && (
-              <div className="mb-3 p-2.5 rounded-lg bg-[#f8fbff] border border-[#dce9f5] text-[11.5px] leading-snug text-[#355370] line-clamp-2">
+              <div className="mb-3 p-2.5 rounded-lg bg-[#f8fbff] border border-[#dce9f5] text-[11.5px] leading-snug text-[#355370] whitespace-pre-line break-words max-h-[84px] overflow-y-auto overscroll-contain">
                 {note.description}
               </div>
             )}
