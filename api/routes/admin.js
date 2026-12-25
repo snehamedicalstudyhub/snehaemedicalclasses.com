@@ -12,10 +12,6 @@ const adminLimiter = createRateLimiter({ windowMs: 60_000, max: 60 });
 const MAX_FAILED_ADMIN_ATTEMPTS = 6;
 const FAILED_ADMIN_WINDOW_MS = 5 * 60_000;
 
-// Separate hardcoded password specifically for Paid/Unpaid Orders & Revenue view
-// (can also be overridden via ADMIN_ORDERS_SECRET_KEY env var if ever needed).
-const DEFAULT_ORDERS_SECRET_KEY = "Sneha@Orders2026";
-
 const VALID_NOTE_TYPES = new Set(["topic", "unit", "subject", "semester", "course"]);
 
 function isSafeB2Key(key, prefix) {
@@ -122,13 +118,14 @@ const requireAdmin = createKeyAuthMiddleware({
 });
 
 const requireOrdersAccess = createKeyAuthMiddleware({
-  getExpectedKey: () => (process.env.ADMIN_ORDERS_SECRET_KEY || DEFAULT_ORDERS_SECRET_KEY).trim(),
-  missingConfigMessage: "Orders password is not configured on the server.",
+  getExpectedKey: () => String(process.env.ADMIN_ORDERS_SECRET_KEY || "").trim(),
+  missingConfigMessage:
+    "ADMIN_ORDERS_SECRET_KEY is not configured in Vercel Environment Variables.",
   headerName: "x-orders-key",
   errorStatus: 403,
-  errorMessage: "Invalid Orders & Revenue password.",
+  errorMessage: "Invalid Orders & Revenue Secret Key.",
   rateErrorMessage:
-    "Too many failed Orders password attempts. Please wait 5 minutes before trying again.",
+    "Too many failed Orders key attempts. Please wait 5 minutes before trying again.",
 });
 
 function slugify(text) {
@@ -154,7 +151,8 @@ router.use((_req, res, next) => {
   res.set("Pragma", "no-cache");
   next();
 });
-router.use(adminLimiter, requireAdmin);
+router.use(adminLimiter);
+router.use(["/notes", "/upload-url"], requireAdmin);
 
 /**
  * GET /api/admin/notes

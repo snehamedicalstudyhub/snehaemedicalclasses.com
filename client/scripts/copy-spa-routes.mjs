@@ -50,11 +50,27 @@ const staticUtilityRoutes = {
   },
   admin: {
     title: "Admin Dashboard | Sneha e-Medical Classes",
-    description: "Private owner dashboard for managing nursing PDF notes and orders.",
+    description: "Private owner dashboard for managing nursing PDF notes.",
     keywords: "Admin Dashboard",
     robots: "noindex, nofollow",
     h1: "Admin Dashboard",
     subtitle: "Private dashboard.",
+  },
+  adminmanagenotes: {
+    title: "Manage Notes Admin | Sneha e-Medical Classes",
+    description: "Private owner dashboard for uploading and managing nursing PDF notes.",
+    keywords: "Admin Notes",
+    robots: "noindex, nofollow",
+    h1: "Manage Nursing Notes",
+    subtitle: "Private notes management dashboard.",
+  },
+  adminorders: {
+    title: "Orders & Revenue | Sneha e-Medical Classes",
+    description: "Private owner dashboard for viewing paid orders, unpaid checkouts, and revenue.",
+    keywords: "Admin Orders Revenue",
+    robots: "noindex, nofollow",
+    h1: "Orders & Revenue",
+    subtitle: "Private orders and revenue dashboard.",
   },
   about: {
     title: "About Us | Sneha e-Medical Classes – Nursing Notes Hub",

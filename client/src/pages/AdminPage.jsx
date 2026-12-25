@@ -117,7 +117,9 @@ async function uploadFileDirectToStorage(file, folder, noteType, adminKey, onPro
   };
 }
 
-export default function AdminPage() {
+export default function AdminPage({ mode = "notes" }) {
+  const isOrdersMode = mode === "orders";
+
   const [adminKey, setAdminKey] = useState(
     () => sessionStorage.getItem(ADMIN_KEY_STORAGE) || ""
   );
@@ -131,7 +133,6 @@ export default function AdminPage() {
   const [notesTypeFilter, setNotesTypeFilter] = useState("all");
   const [notesAdminSearch, setNotesAdminSearch] = useState("");
 
-  const [activeTab, setActiveTab] = useState("notes"); // "notes" | "orders"
   const [ordersKey, setOrdersKey] = useState(
     () => sessionStorage.getItem(ORDERS_KEY_STORAGE) || ""
   );
@@ -183,9 +184,6 @@ export default function AdminPage() {
       sessionStorage.setItem(ADMIN_KEY_STORAGE, keyToUse);
       setAdminKey(keyToUse);
       setAuthError("");
-      if (ordersKey) {
-        fetchAdminOrders(keyToUse, ordersKey);
-      }
     } catch (err) {
       setAuthenticated(false);
       sessionStorage.removeItem(ADMIN_KEY_STORAGE);
@@ -195,14 +193,13 @@ export default function AdminPage() {
     }
   }
 
-  async function fetchAdminOrders(keyToUse = adminKey, ordersPassToUse = ordersKey) {
-    if (!keyToUse || !ordersPassToUse) return;
+  async function fetchAdminOrders(ordersPassToUse = ordersKey) {
+    if (!ordersPassToUse) return;
     setOrdersLoading(true);
     setOrdersError("");
     try {
       const res = await fetch("/api/admin/orders", {
         headers: {
-          "x-admin-key": keyToUse,
           "x-orders-key": ordersPassToUse,
         },
       });
@@ -237,11 +234,15 @@ export default function AdminPage() {
   }
 
   useEffect(() => {
-    if (adminKey) {
+    if (isOrdersMode) {
+      if (ordersKey) {
+        fetchAdminOrders(ordersKey);
+      }
+    } else if (adminKey) {
       setAuthLoading(true);
       fetchAdminNotes(adminKey).finally(() => setAuthLoading(false));
     }
-  }, []);
+  }, [isOrdersMode]);
 
   async function handleLogin(e) {
     e.preventDefault();
@@ -254,7 +255,7 @@ export default function AdminPage() {
   async function handleOrdersUnlock(e) {
     e.preventDefault();
     setOrdersError("");
-    await fetchAdminOrders(adminKey, ordersKeyInput.trim());
+    await fetchAdminOrders(ordersKeyInput.trim());
   }
 
   function handleLockOrders() {
@@ -275,24 +276,11 @@ export default function AdminPage() {
 
   function handleLogout() {
     sessionStorage.removeItem(ADMIN_KEY_STORAGE);
-    sessionStorage.removeItem(ORDERS_KEY_STORAGE);
     setAdminKey("");
     setKeyInput("");
     setAuthenticated(false);
-    setOrdersKey("");
-    setOrdersKeyInput("");
-    setOrdersAuthenticated(false);
     setNotes([]);
-    setOrders([]);
-    setPendingFailedOrders([]);
-    setOrderSummary({
-      totalPaidOrders: 0,
-      totalRevenueInr: 0,
-      totalPendingOrders: 0,
-      totalFailedOrders: 0,
-    });
-    setOrdersError("");
-    setActiveTab("notes");
+    setAuthError("");
     resetForm();
   }
 
@@ -566,183 +554,108 @@ export default function AdminPage() {
         <div className="wrap relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span className="inline-block border border-[#ffffff66] bg-[#ffffff16] rounded-full px-3.5 py-1.5 text-[10px] tracking-[1.7px] font-bold uppercase">
-              OWNER DASHBOARD
+              {isOrdersMode ? "OWNER FINANCE DASHBOARD" : "OWNER NOTES DASHBOARD"}
             </span>
             <h1 className="text-[30px] md:text-[40px] font-bold mt-2.5 mb-1">
-              Manage <span className="text-medgold">Nursing Notes</span>
+              {isOrdersMode ? (
+                <>
+                  Orders &amp; <span className="text-medgold">Revenue</span>
+                </>
+              ) : (
+                <>
+                  Manage <span className="text-medgold">Nursing Notes</span>
+                </>
+              )}
             </h1>
             <p className="text-[#e2f2ff] text-[13px] max-w-[620px]">
-              Upload Topic PDFs (₹9–₹19), Complete Units (₹19–₹39), Subjects (₹49–₹99),
-              Semesters (Full Bundle), or Courses—automatically organized in secure
-              cloud storage.
+              {isOrdersMode
+                ? "View paid student orders, unpaid (pending/failed) checkout attempts, and total revenue."
+                : "Upload Topic PDFs (₹9–₹19), Complete Units (₹19–₹39), Subjects (₹49–₹99), Semesters (Full Bundle), or Courses—automatically organized in secure cloud storage."}
             </p>
           </div>
-          {authenticated && (
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="self-start sm:self-center inline-flex items-center gap-2 bg-[#ffffff1a] hover:bg-[#ffffff2b] border border-[#ffffff60] text-white px-4 py-2.5 rounded-lg text-[12px] font-bold cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-              Lock Admin Panel
-            </button>
+          {isOrdersMode ? (
+            ordersAuthenticated && (
+              <button
+                type="button"
+                onClick={handleLockOrders}
+                className="self-start sm:self-center inline-flex items-center gap-2 bg-[#ffffff1a] hover:bg-[#ffffff2b] border border-[#ffffff60] text-white px-4 py-2.5 rounded-lg text-[12px] font-bold cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                Lock Orders &amp; Revenue
+              </button>
+            )
+          ) : (
+            authenticated && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="self-start sm:self-center inline-flex items-center gap-2 bg-[#ffffff1a] hover:bg-[#ffffff2b] border border-[#ffffff60] text-white px-4 py-2.5 rounded-lg text-[12px] font-bold cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                Lock Notes Admin
+              </button>
+            )
           )}
         </div>
       </section>
 
       <section className="py-12 bg-medpale min-h-[60vh]">
         <div className="wrap max-w-[1000px]">
-          {!authenticated ? (
-            <div className="max-w-[440px] mx-auto bg-white border border-[#e0eaf2] rounded-[15px] p-6 md:p-8 shadow-[0_7px_22px_#173d5b0b]">
-              <div className="w-12 h-12 rounded-xl bg-[#eaf5ff] text-medblue flex items-center justify-center mb-4">
-                <KeyRound className="w-6 h-6" />
-              </div>
-              <h2 className="text-[22px] font-bold text-navy mb-1">
-                Admin Sign In
-              </h2>
-              <p className="text-[13px] text-medmuted mb-5">
-                Enter your <b>Admin Secret Key</b> to upload and manage nursing
-                notes.
-              </p>
-
-              {authError && (
-                <div className="mb-4 p-3 rounded-lg bg-[#fff1f4] border border-[#f8c7d4] text-[#9e1c40] text-[12px]">
-                  {authError}
+          {isOrdersMode ? (
+            !ordersAuthenticated ? (
+              <div className="max-w-[460px] mx-auto bg-white border border-[#e0eaf2] rounded-[15px] p-6 md:p-8 shadow-[0_7px_22px_#173d5b0b]">
+                <div className="w-12 h-12 rounded-xl bg-[#e5f7ee] text-medgreen flex items-center justify-center mb-4">
+                  <KeyRound className="w-6 h-6" />
                 </div>
-              )}
+                <h2 className="text-[22px] font-bold text-navy mb-1">
+                  Orders &amp; Revenue Sign In
+                </h2>
+                <p className="text-[13px] text-medmuted mb-5">
+                  Enter your <b>Orders &amp; Revenue Secret Key</b> (configured
+                  in Vercel as <code>ADMIN_ORDERS_SECRET_KEY</code>) to view
+                  paid orders, unpaid checkouts, and total revenue.
+                </p>
 
-              <form onSubmit={handleLogin} className="space-y-4">
-                <div>
-                  <label className="block text-[12px] font-bold text-navy mb-1.5">
-                    Admin Secret Key *
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    value={keyInput}
-                    onChange={(e) => setKeyInput(e.target.value)}
-                    placeholder="Enter your Admin Secret Key"
-                    className="w-full px-3.5 py-3 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={authLoading}
-                  className="w-full bg-navy hover:bg-[#0d2846] text-white font-bold py-3.5 rounded-lg text-[14px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
-                >
-                  {authLoading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Verifying...
-                    </>
-                  ) : (
-                    "Unlock Admin Dashboard →"
-                  )}
-                </button>
-              </form>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {/* Admin Section Tabs */}
-              <div className="flex flex-wrap gap-2 bg-white p-2 rounded-xl border border-[#e0eaf2] shadow-[0_4px_14px_#173d5b08]">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("notes")}
-                  className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg text-[13px] font-bold cursor-pointer transition-colors ${
-                    activeTab === "notes"
-                      ? "bg-navy text-white"
-                      : "text-navy hover:bg-medpale"
-                  }`}
-                >
-                  <UploadCloud className="w-4 h-4" />
-                  Notes &amp; Upload ({notes.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab("orders");
-                    if (ordersAuthenticated && ordersKey) {
-                      fetchAdminOrders(adminKey, ordersKey);
-                    }
-                  }}
-                  className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg text-[13px] font-bold cursor-pointer transition-colors ${
-                    activeTab === "orders"
-                      ? "bg-navy text-white"
-                      : "text-navy hover:bg-medpale"
-                  }`}
-                >
-                  <Users className="w-4 h-4" />
-                  {ordersAuthenticated
-                    ? `Orders & Revenue (${orderSummary.totalPaidOrders} Paid)`
-                    : "Orders & Revenue (Locked)"}
-                </button>
-              </div>
+                {ordersError && (
+                  <div className="mb-4 p-3 rounded-lg bg-[#fff1f4] border border-[#f8c7d4] text-[#9e1c40] text-[12px]">
+                    {ordersError}
+                  </div>
+                )}
 
-              {activeTab === "orders" ? (
-                !ordersAuthenticated ? (
-                  <div className="max-w-[460px] mx-auto bg-white border border-[#e0eaf2] rounded-[15px] p-6 md:p-8 shadow-[0_7px_22px_#173d5b0b]">
-                    <div className="w-12 h-12 rounded-xl bg-[#e5f7ee] text-medgreen flex items-center justify-center mb-4">
-                      <KeyRound className="w-6 h-6" />
-                    </div>
-                    <h2 className="text-[22px] font-bold text-navy mb-1">
-                      Orders &amp; Revenue Locked
-                    </h2>
-                    <p className="text-[13px] text-medmuted mb-5">
-                      Enter your separate <b>Orders &amp; Revenue Password</b> to
-                      view paid orders, unpaid (pending/failed) attempts, and
-                      total revenue.
-                    </p>
-
-                    {ordersError && (
-                      <div className="mb-4 p-3 rounded-lg bg-[#fff1f4] border border-[#f8c7d4] text-[#9e1c40] text-[12px]">
-                        {ordersError}
-                      </div>
+                <form onSubmit={handleOrdersUnlock} className="space-y-4">
+                  <div>
+                    <label className="block text-[12px] font-bold text-navy mb-1.5">
+                      Orders &amp; Revenue Secret Key *
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={ordersKeyInput}
+                      onChange={(e) => setOrdersKeyInput(e.target.value)}
+                      placeholder="Enter Orders & Revenue Secret Key"
+                      className="w-full px-3.5 py-3 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={ordersLoading}
+                    className="w-full bg-navy hover:bg-[#0d2846] text-white font-bold py-3.5 rounded-lg text-[14px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+                  >
+                    {ordersLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Verifying Key...
+                      </>
+                    ) : (
+                      "Unlock Orders & Revenue →"
                     )}
-
-                    <form onSubmit={handleOrdersUnlock} className="space-y-4">
-                      <div>
-                        <label className="block text-[12px] font-bold text-navy mb-1.5">
-                          Orders &amp; Revenue Password *
-                        </label>
-                        <input
-                          type="password"
-                          required
-                          value={ordersKeyInput}
-                          onChange={(e) => setOrdersKeyInput(e.target.value)}
-                          placeholder="Enter Orders & Revenue Password"
-                          className="w-full px-3.5 py-3 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-                        />
-                      </div>
-                      <button
-                        type="submit"
-                        disabled={ordersLoading}
-                        className="w-full bg-navy hover:bg-[#0d2846] text-white font-bold py-3.5 rounded-lg text-[14px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
-                      >
-                        {ordersLoading ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            Verifying Password...
-                          </>
-                        ) : (
-                          "Unlock Orders & Revenue →"
-                        )}
-                      </button>
-                    </form>
-                  </div>
-                ) : (
-                <div className="space-y-6">
-                  {/* Summary Cards */}
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={handleLockOrders}
-                      className="inline-flex items-center gap-1.5 bg-white hover:bg-[#fff1f4] text-navy border border-[#d5e3ef] font-bold text-[12px] px-3.5 py-2 rounded-lg cursor-pointer"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      Lock Orders &amp; Revenue
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {/* Summary Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="bg-white border border-[#e0eaf2] rounded-[15px] p-5 shadow-[0_7px_22px_#173d5b0b] flex items-center gap-4">
                       <div className="w-12 h-12 rounded-xl bg-[#eaf5ff] text-medblue flex items-center justify-center shrink-0">
                         <ShoppingBag className="w-6 h-6" />
@@ -786,7 +699,7 @@ export default function AdminPage() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => fetchAdminOrders(adminKey)}
+                        onClick={() => fetchAdminOrders(ordersKey)}
                         disabled={ordersLoading}
                         className="self-start inline-flex items-center gap-1.5 bg-[#eaf4fb] hover:bg-[#d8ecfb] text-navy font-bold text-[12px] px-3.5 py-2 rounded-lg cursor-pointer"
                       >
@@ -1088,9 +1001,59 @@ export default function AdminPage() {
                     )}
                   </div>
                 </div>
-                )
-              ) : (
-                <>
+              )
+          ) : !authenticated ? (
+            <div className="max-w-[440px] mx-auto bg-white border border-[#e0eaf2] rounded-[15px] p-6 md:p-8 shadow-[0_7px_22px_#173d5b0b]">
+              <div className="w-12 h-12 rounded-xl bg-[#eaf5ff] text-medblue flex items-center justify-center mb-4">
+                <KeyRound className="w-6 h-6" />
+              </div>
+              <h2 className="text-[22px] font-bold text-navy mb-1">
+                Manage Notes Sign In
+              </h2>
+              <p className="text-[13px] text-medmuted mb-5">
+                Enter your <b>Admin Secret Key</b> to upload and manage nursing
+                notes.
+              </p>
+
+              {authError && (
+                <div className="mb-4 p-3 rounded-lg bg-[#fff1f4] border border-[#f8c7d4] text-[#9e1c40] text-[12px]">
+                  {authError}
+                </div>
+              )}
+
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div>
+                  <label className="block text-[12px] font-bold text-navy mb-1.5">
+                    Admin Secret Key *
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={keyInput}
+                    onChange={(e) => setKeyInput(e.target.value)}
+                    placeholder="Enter your Admin Secret Key"
+                    className="w-full px-3.5 py-3 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={authLoading}
+                  className="w-full bg-navy hover:bg-[#0d2846] text-white font-bold py-3.5 rounded-lg text-[14px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+                >
+                  {authLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Verifying...
+                    </>
+                  ) : (
+                    "Unlock Notes Manager →"
+                  )}
+                </button>
+              </form>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <>
                   {/* Upload / Edit Form */}
                   <div className="bg-white border border-[#e0eaf2] rounded-[15px] p-6 md:p-8 shadow-[0_7px_22px_#173d5b0b]">
                     <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-[#edf4fa]">
@@ -1848,9 +1811,8 @@ export default function AdminPage() {
                     )}
                   </div>
                 </>
-              )}
-            </div>
-          )}
+              </div>
+            )}
         </div>
       </section>
     </>

@@ -1,5 +1,5 @@
 import { Component, useEffect, useRef } from "react";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
 import NotePage from "./pages/NotePage";
@@ -80,7 +80,9 @@ export default function App() {
             <Route path="/note" element={<NotePage />} />
             <Route path="/note/:slug" element={<NotePage />} />
             <Route path="/recover" element={<RecoverOrderPage />} />
-            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/admin" element={<Navigate to="/adminmanagenotes" replace />} />
+            <Route path="/adminmanagenotes" element={<AdminPage mode="notes" />} />
+            <Route path="/adminorders" element={<AdminPage mode="orders" />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
