@@ -1,10 +1,9 @@
-import { Component, useEffect, useRef } from "react";
+import { Component, Suspense, lazy, useEffect, useRef } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
 import NotePage from "./pages/NotePage";
 import RecoverOrderPage from "./pages/RecoverOrderPage";
-import AdminPage from "./pages/AdminPage";
 import {
   AboutPage,
   ContactPage,
@@ -12,6 +11,8 @@ import {
   RefundPolicyPage,
   TermsPage,
 } from "./pages/CompliancePages";
+
+const AdminPage = lazy(() => import("./pages/AdminPage"));
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -72,23 +73,31 @@ export default function App() {
       <ScrollToTop />
       <Layout>
         <ErrorBoundary>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/courses/:courseSlug" element={<HomePage />} />
-            <Route path="/courses/:courseSlug/:subjectSlug" element={<HomePage />} />
-            <Route path="/exams/:examSlug" element={<HomePage />} />
-            <Route path="/note" element={<NotePage />} />
-            <Route path="/note/:slug" element={<NotePage />} />
-            <Route path="/recover" element={<RecoverOrderPage />} />
-            <Route path="/adminmanagenotes" element={<AdminPage mode="notes" />} />
-            <Route path="/adminorders" element={<AdminPage mode="orders" />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-            <Route path="/terms" element={<TermsPage />} />
-            <Route path="/refund-policy" element={<RefundPolicyPage />} />
-            <Route path="*" element={<HomePage />} />
-          </Routes>
+          <Suspense
+            fallback={
+              <div className="py-16 text-center text-medmuted text-[13px]">
+                Loading page...
+              </div>
+            }
+          >
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/courses/:courseSlug" element={<HomePage />} />
+              <Route path="/courses/:courseSlug/:subjectSlug" element={<HomePage />} />
+              <Route path="/exams/:examSlug" element={<HomePage />} />
+              <Route path="/note" element={<NotePage />} />
+              <Route path="/note/:slug" element={<NotePage />} />
+              <Route path="/recover" element={<RecoverOrderPage />} />
+              <Route path="/adminmanagenotes" element={<AdminPage mode="notes" />} />
+              <Route path="/adminorders" element={<AdminPage mode="orders" />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/refund-policy" element={<RefundPolicyPage />} />
+              <Route path="*" element={<HomePage />} />
+            </Routes>
+          </Suspense>
         </ErrorBoundary>
       </Layout>
     </BrowserRouter>

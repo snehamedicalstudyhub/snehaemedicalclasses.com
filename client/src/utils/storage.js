@@ -60,16 +60,6 @@ export function saveOrderToLocal(orderEntry) {
   }
 }
 
-export function triggerBrowserDownload(url) {
-  if (!url || !isSafeHttpUrl(url)) return;
-  const link = document.createElement("a");
-  link.href = url;
-  link.rel = "noopener noreferrer";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
-
 export function isSafeHttpUrl(url) {
   if (!url || typeof url !== "string") return false;
   const trimmed = url.trim();
