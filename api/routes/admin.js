@@ -120,7 +120,7 @@ const requireAdmin = createKeyAuthMiddleware({
 const requireOrdersAccess = createKeyAuthMiddleware({
   getExpectedKey: () => String(process.env.ADMIN_ORDERS_SECRET_KEY || "").trim(),
   missingConfigMessage:
-    "ADMIN_ORDERS_SECRET_KEY is not configured in Vercel Environment Variables.",
+    "Orders & Revenue access key is not configured on the server.",
   headerName: "x-orders-key",
   errorStatus: 403,
   errorMessage: "Invalid Orders & Revenue Secret Key.",

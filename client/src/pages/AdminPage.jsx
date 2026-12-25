@@ -18,7 +18,6 @@ import {
   ShoppingBag,
   Trash2,
   UploadCloud,
-  Users,
 } from "lucide-react";
 import {
   NOTE_TYPES,
@@ -351,7 +350,6 @@ export default function AdminPage({ mode = "notes" }) {
     setFormError("");
     setSuccessMsg("");
     setLastSavedUrl("");
-    setActiveTab("notes");
     window.scrollTo({ top: 180, behavior: "smooth" });
   }
 
