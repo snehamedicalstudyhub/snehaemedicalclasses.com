@@ -263,6 +263,7 @@ export default function ProtectedNoteReader({
           withCredentials: false,
           disableAutoFetch: true,
           disableStream: false,
+          isEvalSupported: false,
         });
         loadingTask.onProgress = ({ loaded, total }) => {
           if (cancelled) return;
@@ -337,7 +338,7 @@ export default function ProtectedNoteReader({
         setProgress(88);
         pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default;
 
-        const pdfDoc = await pdfjsLib.getDocument({ data: bytes }).promise;
+        const pdfDoc = await pdfjsLib.getDocument({ data: bytes, isEvalSupported: false }).promise;
         if (cancelled) {
           pdfDoc.destroy?.();
           return;

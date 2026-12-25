@@ -87,6 +87,7 @@ export default function SamplePreviewModal({ note, onClose, onBuy }) {
         const loadingTask = pdfjsLib.getDocument({
           url: data.url,
           withCredentials: false,
+          isEvalSupported: false,
         });
         loadingTask.onProgress = ({ loaded, total }) => {
           if (cancelled) return;
