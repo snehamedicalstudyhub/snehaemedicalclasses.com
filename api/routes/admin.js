@@ -9,9 +9,12 @@ const { createRateLimiter, getClientIp } = require("../middleware/rateLimit");
 
 const router = express.Router();
 const adminLimiter = createRateLimiter({ windowMs: 60_000, max: 60 });
-const failedAdminAuthBuckets = new Map();
 const MAX_FAILED_ADMIN_ATTEMPTS = 6;
 const FAILED_ADMIN_WINDOW_MS = 5 * 60_000;
+
+// Separate hardcoded password specifically for Paid/Unpaid Orders & Revenue view
+// (can also be overridden via ADMIN_ORDERS_SECRET_KEY env var if ever needed).
+const DEFAULT_ORDERS_SECRET_KEY = "Sneha@Orders2026";
 
 const VALID_NOTE_TYPES = new Set(["topic", "unit", "subject", "semester", "course"]);
 
@@ -48,8 +51,7 @@ async function deleteUnreferencedB2Keys(keys) {
   return deletedKeys;
 }
 
-function isValidAdminKey(providedKey) {
-  const expectedKey = process.env.ADMIN_SECRET_KEY;
+function isTimingSafeMatch(expectedKey, providedKey) {
   if (!expectedKey || typeof providedKey !== "string") {
     return false;
   }
@@ -61,42 +63,73 @@ function isValidAdminKey(providedKey) {
   return crypto.timingSafeEqual(expectedBuf, providedBuf);
 }
 
-function requireAdmin(req, res, next) {
-  if (!process.env.ADMIN_SECRET_KEY) {
-    return res.status(500).json({ error: "ADMIN_SECRET_KEY is not configured on the server." });
-  }
-
-  const ip = getClientIp(req);
-  const now = Date.now();
-  const failRecord = failedAdminAuthBuckets.get(ip);
-  if (
-    failRecord &&
-    now - failRecord.start < FAILED_ADMIN_WINDOW_MS &&
-    failRecord.count >= MAX_FAILED_ADMIN_ATTEMPTS
-  ) {
-    return res.status(429).json({
-      error: "Too many failed Admin Key attempts. Please wait 5 minutes before trying again.",
-    });
-  }
-
-  const providedKey = req.headers["x-admin-key"];
-  if (!isValidAdminKey(providedKey)) {
-    if (!failRecord || now - failRecord.start >= FAILED_ADMIN_WINDOW_MS) {
-      failedAdminAuthBuckets.set(ip, { start: now, count: 1 });
-      if (failedAdminAuthBuckets.size > 1000) {
-        for (const [k, v] of failedAdminAuthBuckets.entries()) {
-          if (now - v.start >= FAILED_ADMIN_WINDOW_MS) failedAdminAuthBuckets.delete(k);
-        }
-      }
-    } else {
-      failRecord.count += 1;
+/**
+ * Build a rate-limited, timing-safe header secret check middleware.
+ */
+function createKeyAuthMiddleware({
+  getExpectedKey,
+  missingConfigMessage,
+  headerName,
+  errorStatus,
+  errorMessage,
+  rateErrorMessage,
+}) {
+  const failedBuckets = new Map();
+  return (req, res, next) => {
+    const expectedKey = getExpectedKey();
+    if (!expectedKey) {
+      return res.status(500).json({ error: missingConfigMessage || "Secret key is not configured." });
     }
-    return res.status(401).json({ error: "Unauthorized: invalid or missing Admin Secret Key." });
-  }
 
-  failedAdminAuthBuckets.delete(ip);
-  return next();
+    const ip = getClientIp(req);
+    const now = Date.now();
+    const failRecord = failedBuckets.get(ip);
+    if (
+      failRecord &&
+      now - failRecord.start < FAILED_ADMIN_WINDOW_MS &&
+      failRecord.count >= MAX_FAILED_ADMIN_ATTEMPTS
+    ) {
+      return res.status(429).json({ error: rateErrorMessage });
+    }
+
+    const providedKey = req.headers[headerName];
+    if (!isTimingSafeMatch(expectedKey, providedKey)) {
+      if (!failRecord || now - failRecord.start >= FAILED_ADMIN_WINDOW_MS) {
+        failedBuckets.set(ip, { start: now, count: 1 });
+        if (failedBuckets.size > 1000) {
+          for (const [k, v] of failedBuckets.entries()) {
+            if (now - v.start >= FAILED_ADMIN_WINDOW_MS) failedBuckets.delete(k);
+          }
+        }
+      } else {
+        failRecord.count += 1;
+      }
+      return res.status(errorStatus).json({ error: errorMessage });
+    }
+
+    failedBuckets.delete(ip);
+    return next();
+  };
 }
+
+const requireAdmin = createKeyAuthMiddleware({
+  getExpectedKey: () => process.env.ADMIN_SECRET_KEY,
+  missingConfigMessage: "ADMIN_SECRET_KEY is not configured on the server.",
+  headerName: "x-admin-key",
+  errorStatus: 401,
+  errorMessage: "Unauthorized: invalid or missing Admin Secret Key.",
+  rateErrorMessage: "Too many failed Admin Key attempts. Please wait 5 minutes before trying again.",
+});
+
+const requireOrdersAccess = createKeyAuthMiddleware({
+  getExpectedKey: () => (process.env.ADMIN_ORDERS_SECRET_KEY || DEFAULT_ORDERS_SECRET_KEY).trim(),
+  missingConfigMessage: "Orders password is not configured on the server.",
+  headerName: "x-orders-key",
+  errorStatus: 403,
+  errorMessage: "Invalid Orders & Revenue password.",
+  rateErrorMessage:
+    "Too many failed Orders password attempts. Please wait 5 minutes before trying again.",
+});
 
 function slugify(text) {
   return String(text || "")
@@ -513,8 +546,9 @@ function formatAdminOrder(o) {
  * GET /api/admin/orders
  * Returns PAID orders + revenue summary strictly from PAID orders,
  * plus a separate pendingFailedOrders list for Pending and Failed checkouts.
+ * Protected by the separate Orders & Revenue password (x-orders-key).
  */
-router.get("/orders", async (_req, res, next) => {
+router.get("/orders", requireOrdersAccess, async (_req, res, next) => {
   try {
     const [paidStats, statusCounts, paidOrders, pendingFailedOrders] = await Promise.all([
       Order.aggregate([

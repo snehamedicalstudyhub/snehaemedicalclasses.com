@@ -34,6 +34,7 @@ import {
 import { parseJsonSafe } from "../utils/storage";
 
 const ADMIN_KEY_STORAGE = "sneha_admin_session_key_v1";
+const ORDERS_KEY_STORAGE = "sneha_admin_orders_key_v1";
 
 const ICON_OPTIONS = ["📄", "📘", "📚", "🎓", "🏥", "🫀", "🩺", "💊", "🤱", "👶"];
 
@@ -131,6 +132,11 @@ export default function AdminPage() {
   const [notesAdminSearch, setNotesAdminSearch] = useState("");
 
   const [activeTab, setActiveTab] = useState("notes"); // "notes" | "orders"
+  const [ordersKey, setOrdersKey] = useState(
+    () => sessionStorage.getItem(ORDERS_KEY_STORAGE) || ""
+  );
+  const [ordersKeyInput, setOrdersKeyInput] = useState("");
+  const [ordersAuthenticated, setOrdersAuthenticated] = useState(false);
   const [orders, setOrders] = useState([]);
   const [pendingFailedOrders, setPendingFailedOrders] = useState([]);
   const [pendingFailedFilter, setPendingFailedFilter] = useState("ALL"); // "ALL" | "PENDING" | "FAILED"
@@ -177,7 +183,9 @@ export default function AdminPage() {
       sessionStorage.setItem(ADMIN_KEY_STORAGE, keyToUse);
       setAdminKey(keyToUse);
       setAuthError("");
-      fetchAdminOrders(keyToUse);
+      if (ordersKey) {
+        fetchAdminOrders(keyToUse, ordersKey);
+      }
     } catch (err) {
       setAuthenticated(false);
       sessionStorage.removeItem(ADMIN_KEY_STORAGE);
@@ -187,13 +195,16 @@ export default function AdminPage() {
     }
   }
 
-  async function fetchAdminOrders(keyToUse = adminKey) {
-    if (!keyToUse) return;
+  async function fetchAdminOrders(keyToUse = adminKey, ordersPassToUse = ordersKey) {
+    if (!keyToUse || !ordersPassToUse) return;
     setOrdersLoading(true);
     setOrdersError("");
     try {
       const res = await fetch("/api/admin/orders", {
-        headers: { "x-admin-key": keyToUse },
+        headers: {
+          "x-admin-key": keyToUse,
+          "x-orders-key": ordersPassToUse,
+        },
       });
       const data = await parseJsonSafe(res);
       if (!res.ok) {
@@ -211,7 +222,14 @@ export default function AdminPage() {
           totalFailedOrders: 0,
         }
       );
+      setOrdersAuthenticated(true);
+      sessionStorage.setItem(ORDERS_KEY_STORAGE, ordersPassToUse);
+      setOrdersKey(ordersPassToUse);
+      setOrdersKeyInput("");
     } catch (err) {
+      setOrdersAuthenticated(false);
+      sessionStorage.removeItem(ORDERS_KEY_STORAGE);
+      setOrdersKey("");
       setOrdersError(err.message);
     } finally {
       setOrdersLoading(false);
@@ -233,11 +251,37 @@ export default function AdminPage() {
     setAuthLoading(false);
   }
 
+  async function handleOrdersUnlock(e) {
+    e.preventDefault();
+    setOrdersError("");
+    await fetchAdminOrders(adminKey, ordersKeyInput.trim());
+  }
+
+  function handleLockOrders() {
+    sessionStorage.removeItem(ORDERS_KEY_STORAGE);
+    setOrdersKey("");
+    setOrdersKeyInput("");
+    setOrdersAuthenticated(false);
+    setOrders([]);
+    setPendingFailedOrders([]);
+    setOrderSummary({
+      totalPaidOrders: 0,
+      totalRevenueInr: 0,
+      totalPendingOrders: 0,
+      totalFailedOrders: 0,
+    });
+    setOrdersError("");
+  }
+
   function handleLogout() {
     sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+    sessionStorage.removeItem(ORDERS_KEY_STORAGE);
     setAdminKey("");
     setKeyInput("");
     setAuthenticated(false);
+    setOrdersKey("");
+    setOrdersKeyInput("");
+    setOrdersAuthenticated(false);
     setNotes([]);
     setOrders([]);
     setPendingFailedOrders([]);
@@ -247,6 +291,7 @@ export default function AdminPage() {
       totalPendingOrders: 0,
       totalFailedOrders: 0,
     });
+    setOrdersError("");
     setActiveTab("notes");
     resetForm();
   }
@@ -616,7 +661,9 @@ export default function AdminPage() {
                   type="button"
                   onClick={() => {
                     setActiveTab("orders");
-                    fetchAdminOrders(adminKey);
+                    if (ordersAuthenticated && ordersKey) {
+                      fetchAdminOrders(adminKey, ordersKey);
+                    }
                   }}
                   className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg text-[13px] font-bold cursor-pointer transition-colors ${
                     activeTab === "orders"
@@ -625,13 +672,76 @@ export default function AdminPage() {
                   }`}
                 >
                   <Users className="w-4 h-4" />
-                  Paid Student Orders ({orderSummary.totalPaidOrders})
+                  {ordersAuthenticated
+                    ? `Orders & Revenue (${orderSummary.totalPaidOrders} Paid)`
+                    : "Orders & Revenue (Locked)"}
                 </button>
               </div>
 
               {activeTab === "orders" ? (
+                !ordersAuthenticated ? (
+                  <div className="max-w-[460px] mx-auto bg-white border border-[#e0eaf2] rounded-[15px] p-6 md:p-8 shadow-[0_7px_22px_#173d5b0b]">
+                    <div className="w-12 h-12 rounded-xl bg-[#e5f7ee] text-medgreen flex items-center justify-center mb-4">
+                      <KeyRound className="w-6 h-6" />
+                    </div>
+                    <h2 className="text-[22px] font-bold text-navy mb-1">
+                      Orders &amp; Revenue Locked
+                    </h2>
+                    <p className="text-[13px] text-medmuted mb-5">
+                      Enter your separate <b>Orders &amp; Revenue Password</b> to
+                      view paid orders, unpaid (pending/failed) attempts, and
+                      total revenue.
+                    </p>
+
+                    {ordersError && (
+                      <div className="mb-4 p-3 rounded-lg bg-[#fff1f4] border border-[#f8c7d4] text-[#9e1c40] text-[12px]">
+                        {ordersError}
+                      </div>
+                    )}
+
+                    <form onSubmit={handleOrdersUnlock} className="space-y-4">
+                      <div>
+                        <label className="block text-[12px] font-bold text-navy mb-1.5">
+                          Orders &amp; Revenue Password *
+                        </label>
+                        <input
+                          type="password"
+                          required
+                          value={ordersKeyInput}
+                          onChange={(e) => setOrdersKeyInput(e.target.value)}
+                          placeholder="Enter Orders & Revenue Password"
+                          className="w-full px-3.5 py-3 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={ordersLoading}
+                        className="w-full bg-navy hover:bg-[#0d2846] text-white font-bold py-3.5 rounded-lg text-[14px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+                      >
+                        {ordersLoading ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Verifying Password...
+                          </>
+                        ) : (
+                          "Unlock Orders & Revenue →"
+                        )}
+                      </button>
+                    </form>
+                  </div>
+                ) : (
                 <div className="space-y-6">
                   {/* Summary Cards */}
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleLockOrders}
+                      className="inline-flex items-center gap-1.5 bg-white hover:bg-[#fff1f4] text-navy border border-[#d5e3ef] font-bold text-[12px] px-3.5 py-2 rounded-lg cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      Lock Orders &amp; Revenue
+                    </button>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="bg-white border border-[#e0eaf2] rounded-[15px] p-5 shadow-[0_7px_22px_#173d5b0b] flex items-center gap-4">
                       <div className="w-12 h-12 rounded-xl bg-[#eaf5ff] text-medblue flex items-center justify-center shrink-0">
@@ -978,6 +1088,7 @@ export default function AdminPage() {
                     )}
                   </div>
                 </div>
+                )
               ) : (
                 <>
                   {/* Upload / Edit Form */}
