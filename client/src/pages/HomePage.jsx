@@ -913,9 +913,15 @@ export default function HomePage() {
                       {t.defaultIcon} {t.shortLabel}
                     </span>
                     {count > 0 && (
-                      <span className="text-[9px] font-extrabold bg-[#eef5fb] text-navy px-1.5 py-0.5 rounded-full shrink-0">
-                        {count}
-                      </span>
+                      <>
+                        {" "}
+                        <span
+                          aria-hidden="true"
+                          className="text-[9px] font-extrabold bg-[#eef5fb] text-navy px-1.5 py-0.5 rounded-full shrink-0"
+                        >
+                          {count}
+                        </span>
+                      </>
                     )}
                   </div>
                   <div className="text-[11.5px] sm:text-[13px] font-bold mt-0.5 leading-tight truncate">
