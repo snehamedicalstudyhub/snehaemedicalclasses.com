@@ -48,14 +48,6 @@ const staticUtilityRoutes = {
     h1: "Recover & Read Purchased Nursing Notes",
     subtitle: "Enter your Order ID and Email or Phone number to open your notes.",
   },
-  admin: {
-    title: "Admin Dashboard | Sneha e-Medical Classes",
-    description: "Private owner dashboard for managing nursing PDF notes.",
-    keywords: "Admin Dashboard",
-    robots: "noindex, nofollow",
-    h1: "Admin Dashboard",
-    subtitle: "Private dashboard.",
-  },
   adminmanagenotes: {
     title: "Manage Notes Admin | Sneha e-Medical Classes",
     description: "Private owner dashboard for uploading and managing nursing PDF notes.",

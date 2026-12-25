@@ -157,7 +157,7 @@ app.get("/robots.txt", (_req, res) => {
   res.set("Content-Type", "text/plain; charset=utf-8");
   res.set("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
   res.send(
-    `User-agent: *\nAllow: /\nAllow: /api/notes\nAllow: /api/youtube\nDisallow: /api/\nDisallow: /admin\nDisallow: /adminmanagenotes\nDisallow: /adminorders\n\nSitemap: ${siteUrl}/sitemap.xml\n`
+    `User-agent: *\nAllow: /\nAllow: /api/notes\nAllow: /api/youtube\nDisallow: /api/\nDisallow: /admin\n\nSitemap: ${siteUrl}/sitemap.xml\n`
   );
 });
 
