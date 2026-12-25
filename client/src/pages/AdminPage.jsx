@@ -611,9 +611,7 @@ export default function AdminPage({ mode = "notes" }) {
                   Orders &amp; Revenue Sign In
                 </h2>
                 <p className="text-[13px] text-medmuted mb-5">
-                  Enter your <b>Orders &amp; Revenue Secret Key</b> (configured
-                  in Vercel as <code>ADMIN_ORDERS_SECRET_KEY</code>) to view
-                  paid orders, unpaid checkouts, and total revenue.
+                  Enter your <b>Orders &amp; Revenue Secret Key</b>.
                 </p>
 
                 {ordersError && (
